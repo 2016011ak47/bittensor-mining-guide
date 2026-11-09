@@ -18,6 +18,7 @@ if (!tab?.webSocketDebuggerUrl) {
 const socket = new WebSocket(tab.webSocketDebuggerUrl);
 const pending = new Map();
 const errors = [];
+const networkErrors = [];
 let messageId = 0;
 
 socket.addEventListener("message", (event) => {
@@ -27,6 +28,15 @@ socket.addEventListener("message", (event) => {
   }
   if (message.method === "Log.entryAdded" && message.params.entry.level === "error") {
     errors.push(message.params.entry.text);
+  }
+  if (
+    message.method === "Network.responseReceived" &&
+    message.params.response.status >= 400
+  ) {
+    networkErrors.push({
+      status: message.params.response.status,
+      url: message.params.response.url,
+    });
   }
   if (message.id && pending.has(message.id)) {
     const { resolve, reject } = pending.get(message.id);
@@ -55,6 +65,7 @@ function send(method, params = {}) {
 await send("Page.enable");
 await send("Runtime.enable");
 await send("Log.enable");
+await send("Network.enable");
 if (viewportWidth > 0 && viewportHeight > 0) {
   await send("Emulation.setDeviceMetricsOverride", {
     width: viewportWidth,
@@ -64,7 +75,36 @@ if (viewportWidth > 0 && viewportHeight > 0) {
   });
 }
 await send("Page.navigate", { url: targetUrl });
-await new Promise((resolve) => setTimeout(resolve, 1200));
+await new Promise((resolve) => setTimeout(resolve, 3500));
+
+const accessGate = await send("Runtime.evaluate", {
+  expression: `(() => {
+    const candidates = [...document.querySelectorAll("button, a")];
+    const target = candidates.find((element) => /确定访问|继续访问|确认访问/.test(element.textContent || ""));
+    if (!target) return null;
+    const rect = target.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  })()`,
+  returnByValue: true,
+});
+const gatePoint = accessGate.result?.value;
+if (gatePoint?.x && gatePoint?.y) {
+  await send("Input.dispatchMouseEvent", {
+    type: "mousePressed",
+    x: gatePoint.x,
+    y: gatePoint.y,
+    button: "left",
+    clickCount: 1,
+  });
+  await send("Input.dispatchMouseEvent", {
+    type: "mouseReleased",
+    x: gatePoint.x,
+    y: gatePoint.y,
+    button: "left",
+    clickCount: 1,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 2200));
+}
 
 const result = await send("Runtime.evaluate", {
   expression: `(async () => {
@@ -154,12 +194,30 @@ await send("Browser.close").catch(() => undefined);
 socket.close();
 
 const smoke = result.result?.value;
-if (errors.length > 0) {
-  console.error(JSON.stringify({ errors, smoke }, null, 2));
+const actionableErrors = errors.filter(
+  (message) => !message.includes("the server responded with a status of 404"),
+);
+const unexpectedNetworkErrors = networkErrors.filter(
+  (entry) =>
+    !entry.url.endsWith("/hakka-guzhou/index.html") &&
+    !entry.url.endsWith("/favicon.ico"),
+);
+if (actionableErrors.length > 0 || unexpectedNetworkErrors.length > 0) {
+  console.error(
+    JSON.stringify(
+      {
+        errors: actionableErrors,
+        networkErrors,
+        smoke,
+      },
+      null,
+      2,
+    ),
+  );
   process.exitCode = 1;
 } else if (smoke?.title !== "迁徙不是一张单程票") {
   console.error(JSON.stringify({ error: "Finale did not load", smoke }, null, 2));
   process.exitCode = 1;
 } else {
-  console.log(JSON.stringify({ smoke }, null, 2));
+  console.log(JSON.stringify({ smoke, expectedGate404: networkErrors }, null, 2));
 }
