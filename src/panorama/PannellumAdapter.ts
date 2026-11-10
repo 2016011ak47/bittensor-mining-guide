@@ -15,6 +15,36 @@ const loadLocalPannellum: PannellumLoader = async () => {
   return factory;
 };
 
+function preloadPanorama(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const cleanup = (): void => {
+      image.onload = null;
+      image.onerror = null;
+    };
+    const fail = (error?: unknown): void => {
+      cleanup();
+      reject(error instanceof Error ? error : new Error("全景素材加载或解码失败"));
+    };
+
+    image.onload = () => {
+      Promise.resolve()
+        .then(() => image.decode())
+        .then(() => {
+          if (image.naturalWidth <= 0 || image.naturalHeight <= 0) {
+            fail(new Error("全景素材尺寸无效"));
+            return;
+          }
+          cleanup();
+          resolve();
+        })
+        .catch(fail);
+    };
+    image.onerror = () => fail();
+    image.src = src;
+  });
+}
+
 export class PannellumAdapter {
   private viewer: PannellumViewer | null;
   private view: ViewAngle;
@@ -39,6 +69,7 @@ export class PannellumAdapter {
     loadViewer: PannellumLoader = loadLocalPannellum,
   ): Promise<PannellumAdapter | null> {
     try {
+      await preloadPanorama(options.panorama);
       const viewerFactory = await loadViewer();
       const config: PannellumViewerConfig = {
         type: "equirectangular",

@@ -1,8 +1,38 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChapterDefinition, ChapterId, HotspotDefinition, ViewAngle } from "../content/types";
 import { PannellumAdapter } from "./PannellumAdapter";
 import { PanoramaView } from "./PanoramaView";
 import type { PannellumLoader, PannellumViewer, PannellumViewerConfig } from "./types";
+
+class FakePanoramaImage {
+  onload: ((event: Event) => void) | null = null;
+  onerror: ((event: Event) => void) | null = null;
+  readonly naturalWidth = 2048;
+  readonly naturalHeight = 1024;
+  private currentSrc = "";
+
+  set src(value: string) {
+    this.currentSrc = value;
+    queueMicrotask(() => {
+      const eventType = value.includes("invalid") || value.includes("missing") ? "error" : "load";
+      const event = new Event(eventType);
+      if (eventType === "error") this.onerror?.(event);
+      else this.onload?.(event);
+    });
+  }
+
+  async decode(): Promise<void> {
+    if (this.currentSrc.includes("decode-failure")) throw new Error("Image decode failed");
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal("Image", FakePanoramaImage);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 type FakeListener = (event: Event) => void;
 
@@ -235,6 +265,39 @@ describe("PannellumAdapter", () => {
     expect(adapter?.getView()).not.toBe(nextView);
   });
 
+  it.each([
+    "data:image/jpeg;base64,invalid",
+    "file:///definitely-missing-panorama.jpg",
+  ])("rejects an unreadable panorama before creating the viewer: %s", async (panorama) => {
+    const { root } = createRoot();
+    const viewers: FakeViewer[] = [];
+    const onFallback = vi.fn();
+
+    const adapter = await PannellumAdapter.create(
+      adapterOptions(root, { panorama, onFallback }),
+      createLoader(viewers),
+    );
+
+    expect(adapter).toBeNull();
+    expect(viewers).toHaveLength(0);
+    expect(onFallback).toHaveBeenCalledWith(expect.any(Error));
+  });
+
+  it("rejects a decode failure before creating the viewer", async () => {
+    const { root } = createRoot();
+    const viewers: FakeViewer[] = [];
+    const onFallback = vi.fn();
+
+    const adapter = await PannellumAdapter.create(
+      adapterOptions(root, { panorama: "decode-failure.jpg", onFallback }),
+      createLoader(viewers),
+    );
+
+    expect(adapter).toBeNull();
+    expect(viewers).toHaveLength(0);
+    expect(onFallback).toHaveBeenCalledWith(expect.any(Error));
+  });
+
   it("falls back when the viewer constructor fails", async () => {
     const { root } = createRoot();
     const onFallback = vi.fn();
@@ -280,6 +343,29 @@ describe("PannellumAdapter", () => {
 });
 
 describe("PanoramaView", () => {
+  it.each([
+    "data:image/jpeg;base64,invalid",
+    "file:///definitely-missing-panorama.jpg",
+  ])("keeps the static hotspot workflow available for asset failure: %s", async (panoramaAsset) => {
+    const { root, fakeRoot } = createRoot();
+    const viewers: FakeViewer[] = [];
+    const onHotspot = vi.fn();
+    const onFallback = vi.fn();
+    const view = new PanoramaView(root, { onHotspot, onFallback }, createLoader(viewers));
+
+    await view.setScene({ ...createChapter(), panoramaAsset }, [createHotspot()]);
+
+    expect(viewers).toHaveLength(0);
+    expect(visibleText(fakeRoot)).toContain("场景示意");
+    expect(visibleText(fakeRoot)).toContain("艺术复原");
+    const buttons = descendants(fakeRoot).filter((element) => element.getAttribute("data-hotspot-id"));
+    expect(buttons).toHaveLength(1);
+    buttons[0].click();
+    expect(onHotspot).toHaveBeenCalledWith("songkou-route");
+    expect(onFallback).toHaveBeenCalledWith("dock", expect.any(Error));
+    view.destroy();
+  });
+
   it("shows a labelled static preview and equivalent HTML hotspots on WebGL failure", async () => {
     const { root, fakeRoot } = createRoot();
     const onHotspot = vi.fn();
@@ -343,6 +429,7 @@ describe("PanoramaView", () => {
     const view = new PanoramaView(root, { onHotspot: vi.fn() }, loader);
     const pending = view.setScene(createChapter(), [createHotspot()]);
 
+    await vi.waitFor(() => { expect(resolveLoader).toBeDefined(); });
     view.destroy();
     const viewers: FakeViewer[] = [];
     resolveLoader?.(((_container: HTMLElement, config: PannellumViewerConfig) => {
