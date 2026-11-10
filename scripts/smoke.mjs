@@ -302,12 +302,15 @@ try {
   await navigate();
   await resetJourney();
   await evaluate(`(() => {
-    if (!document.querySelector("#storage-status")?.textContent.includes("存储不可用")) throw new Error("Storage fallback status missing");
+    const status = document.querySelector("#storage-status");
+    if (!status?.textContent.includes("存储不可用，进度仅保留在本次会话")) throw new Error("Storage fallback status missing");
+    if (status.getClientRects().length === 0) throw new Error("Storage fallback status is not visible");
   })()`);
+  const storageScreenshot = await screenshot("release-storage-fallback.png");
   await click('[data-action="start"]');
   await enterChapter("dock");
   await openHotspot("songkou-route");
-  scenarios.push({ name: activeScenario, layout: await assertLayout(1440), screenshot: await screenshot("release-storage-fallback.png") });
+  scenarios.push({ name: activeScenario, layout: await assertLayout(1440), screenshot: storageScreenshot });
   await removeInitScript(storageScript);
 
   const disallowedRequests = networkRequests.filter((request) => {
