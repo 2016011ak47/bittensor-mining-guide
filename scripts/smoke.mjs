@@ -12,10 +12,12 @@ const pause = (ms = 60) => new Promise((resolvePause) => setTimeout(resolvePause
 
 await mkdir(artifactsDirectory, { recursive: true });
 const staticResult = await verifyOfflineRelease(targetPath);
-const tabs = await fetch(`${endpoint}/json`).then((response) => response.json());
+const tabs = await fetch(`${endpoint}/json`, { signal: AbortSignal.timeout(5_000) }).then((response) => response.json());
 const tab = tabs.find((item) => item.type === "page");
 if (!tab?.webSocketDebuggerUrl) throw new Error("No debuggable Chrome page found");
 
+const commandTimeout = Number(process.env.SMOKE_CDP_TIMEOUT_MS ?? 10_000);
+if (!Number.isFinite(commandTimeout) || commandTimeout <= 0) throw new Error("SMOKE_CDP_TIMEOUT_MS must be positive");
 const socket = new WebSocket(tab.webSocketDebuggerUrl);
 const pending = new Map();
 const networkRequests = [];
@@ -24,9 +26,39 @@ const consoleErrors = [];
 const scenarios = [];
 let messageId = 0;
 let activeScenario = "setup";
+let transportFailure = null;
+let rejectSocketOpen = null;
 
+function rejectPending(error) {
+  for (const entry of pending.values()) {
+    clearTimeout(entry.timer);
+    entry.reject(error);
+  }
+  pending.clear();
+}
+
+function failTransport(message, cause) {
+  if (transportFailure) return;
+  transportFailure = new Error(message, cause ? { cause } : undefined);
+  rejectSocketOpen?.(transportFailure);
+  rejectSocketOpen = null;
+  rejectPending(transportFailure);
+}
+
+socket.addEventListener("error", (event) => {
+  failTransport(`CDP WebSocket error: ${event.message ?? "unknown transport error"}`);
+});
+socket.addEventListener("close", (event) => {
+  failTransport(`CDP WebSocket closed unexpectedly (code=${event.code}, reason=${event.reason || "none"})`);
+});
 socket.addEventListener("message", (event) => {
-  const message = JSON.parse(event.data);
+  let message;
+  try {
+    message = JSON.parse(event.data);
+  } catch (error) {
+    failTransport("Invalid JSON from CDP WebSocket", error);
+    return;
+  }
   if (message.method === "Network.requestWillBeSent") {
     const url = message.params.request.url;
     networkRequests.push({ scenario: activeScenario, url, scheme: new URL(url).protocol });
@@ -42,23 +74,47 @@ socket.addEventListener("message", (event) => {
     });
   }
   if (message.id && pending.has(message.id)) {
-    const { resolve: resolvePending, reject } = pending.get(message.id);
+    const entry = pending.get(message.id);
+    clearTimeout(entry.timer);
     pending.delete(message.id);
-    if (message.error) reject(new Error(`${message.error.message}: ${JSON.stringify(message.error.data ?? {})}`));
-    else resolvePending(message.result);
+    if (message.error) entry.reject(new Error(`${message.error.message}: ${JSON.stringify(message.error.data ?? {})}`));
+    else entry.resolve(message.result);
   }
 });
 
 await new Promise((resolveOpen, reject) => {
-  socket.addEventListener("open", resolveOpen, { once: true });
-  socket.addEventListener("error", reject, { once: true });
+  rejectSocketOpen = reject;
+  const timer = setTimeout(() => {
+    failTransport(`CDP WebSocket did not open within ${commandTimeout} ms`);
+    socket.close();
+  }, commandTimeout);
+  socket.addEventListener("open", () => {
+    clearTimeout(timer);
+    rejectSocketOpen = null;
+    resolveOpen();
+  }, { once: true });
 });
 
 function send(method, params = {}) {
+  if (transportFailure) return Promise.reject(transportFailure);
+  if (socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error(`Cannot send ${method}: CDP socket is not open`));
   messageId += 1;
   const id = messageId;
-  socket.send(JSON.stringify({ id, method, params }));
-  return new Promise((resolveSend, reject) => pending.set(id, { resolve: resolveSend, reject }));
+  return new Promise((resolveSend, reject) => {
+    const timer = setTimeout(() => {
+      failTransport(`CDP command ${method} did not respond within ${commandTimeout} ms`);
+      socket.close();
+    }, commandTimeout);
+    pending.set(id, { resolve: resolveSend, reject, timer });
+    try {
+      socket.send(JSON.stringify({ id, method, params }));
+    } catch (error) {
+      clearTimeout(timer);
+      pending.delete(id);
+      failTransport(`Failed to send CDP command ${method}`, error);
+      reject(transportFailure);
+    }
+  });
 }
 
 async function evaluate(expression) {
@@ -319,6 +375,8 @@ try {
   });
   if (disallowedRequests.length > 0) throw new Error(`Unexpected runtime requests: ${JSON.stringify(disallowedRequests)}`);
   if (exceptions.length > 0) throw new Error(`Unhandled browser exceptions: ${JSON.stringify(exceptions)}`);
+  if (consoleErrors.length > 0) throw new Error(`Browser console errors: ${JSON.stringify(consoleErrors)}`);
+  if (transportFailure) throw transportFailure;
 
   console.log(JSON.stringify({
     targetUrl,
@@ -335,6 +393,7 @@ try {
 } catch (error) {
   console.error(JSON.stringify({ scenario: activeScenario, error: error.stack, exceptions, consoleErrors }, null, 2));
   process.exitCode = 1;
+  if (transportFailure) process.exit(1);
 } finally {
   socket.close();
 }
