@@ -1,18 +1,17 @@
 import { spawn } from "node:child_process";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import process from "node:process";
 
-const chromePath = "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe";
-const profile = await mkdtemp(join(tmpdir(), "guzhou-smoke-"));
+const chromePath = process.env.CHROME_PATH ?? "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe";
+const profile = await mkdtemp(join(tmpdir(), "guzhou-offline-smoke-"));
 const endpoint = "http://127.0.0.1:9333";
-
+const target = resolve(process.argv[2] ?? "古舟渡海_交互课件.html");
 const chrome = spawn(
   chromePath,
   [
     "--headless=new",
-    "--disable-gpu",
     "--no-sandbox",
     "--no-first-run",
     "--remote-debugging-port=9333",
@@ -27,9 +26,7 @@ async function waitForChrome() {
   while (Date.now() < deadline) {
     try {
       const response = await fetch(`${endpoint}/json/version`);
-      if (response.ok) {
-        return;
-      }
+      if (response.ok) return;
     } catch {
       // Chrome is still starting.
     }
@@ -40,19 +37,20 @@ async function waitForChrome() {
 
 try {
   await waitForChrome();
-  const result = spawn(
-    process.execPath,
-    [
-      "scripts/smoke.mjs",
-      endpoint,
-      ...process.argv.slice(2),
-    ],
-    { stdio: "inherit", windowsHide: true },
-  );
-  const code = await new Promise((resolve) => result.on("exit", resolve));
-  if (code !== 0) {
-    process.exitCode = Number(code) || 1;
-  }
+  const result = spawn(process.execPath, ["scripts/smoke.mjs", endpoint, target], {
+    stdio: "inherit",
+    windowsHide: true,
+  });
+  const code = await new Promise((resolveExit) => result.on("exit", resolveExit));
+  if (code !== 0) process.exitCode = Number(code) || 1;
 } finally {
   chrome.kill();
+  await new Promise((resolveExit) => {
+    const timer = setTimeout(resolveExit, 2_000);
+    chrome.once("exit", () => {
+      clearTimeout(timer);
+      resolveExit();
+    });
+  });
+  await rm(profile, { recursive: true, force: true });
 }

@@ -1,223 +1,337 @@
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import process from "node:process";
+import { verifyOfflineRelease } from "./offline-smoke.mjs";
 
 const endpoint = process.argv[2] ?? "http://127.0.0.1:9333";
-const targetUrl = process.argv[3];
-const screenshotPath = process.argv[4];
-const viewportWidth = Number(process.argv[5] ?? 0);
-const viewportHeight = Number(process.argv[6] ?? 0);
-const branch = process.argv[7] === "australia" ? "australia" : "malaysia";
-const occupationId = branch === "australia" ? "workshop" : "mine";
+const targetPath = resolve(process.argv[3] ?? "古舟渡海_交互课件.html");
+const targetUrl = targetPath.startsWith("file:") ? targetPath : pathToFileURL(targetPath).href;
+const artifactsDirectory = resolve("artifacts");
+const pause = (ms = 60) => new Promise((resolvePause) => setTimeout(resolvePause, ms));
 
+await mkdir(artifactsDirectory, { recursive: true });
+const staticResult = await verifyOfflineRelease(targetPath);
 const tabs = await fetch(`${endpoint}/json`).then((response) => response.json());
 const tab = tabs.find((item) => item.type === "page");
-if (!tab?.webSocketDebuggerUrl) {
-  throw new Error("No debuggable Chrome page found");
-}
+if (!tab?.webSocketDebuggerUrl) throw new Error("No debuggable Chrome page found");
 
 const socket = new WebSocket(tab.webSocketDebuggerUrl);
 const pending = new Map();
-const errors = [];
-const networkErrors = [];
+const networkRequests = [];
+const exceptions = [];
+const consoleErrors = [];
+const scenarios = [];
 let messageId = 0;
+let activeScenario = "setup";
 
 socket.addEventListener("message", (event) => {
   const message = JSON.parse(event.data);
+  if (message.method === "Network.requestWillBeSent") {
+    const url = message.params.request.url;
+    networkRequests.push({ scenario: activeScenario, url, scheme: new URL(url).protocol });
+  }
   if (message.method === "Runtime.exceptionThrown") {
-    errors.push(message.params.exceptionDetails.text);
+    const details = message.params.exceptionDetails;
+    exceptions.push({ scenario: activeScenario, message: details.exception?.description ?? details.text });
   }
-  if (message.method === "Log.entryAdded" && message.params.entry.level === "error") {
-    errors.push(message.params.entry.text);
-  }
-  if (
-    message.method === "Network.responseReceived" &&
-    message.params.response.status >= 400
-  ) {
-    networkErrors.push({
-      status: message.params.response.status,
-      url: message.params.response.url,
+  if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") {
+    consoleErrors.push({
+      scenario: activeScenario,
+      message: message.params.args.map((argument) => argument.value ?? argument.description ?? "").join(" "),
     });
   }
   if (message.id && pending.has(message.id)) {
-    const { resolve, reject } = pending.get(message.id);
+    const { resolve: resolvePending, reject } = pending.get(message.id);
     pending.delete(message.id);
-    if (message.error) {
-      reject(new Error(message.error.message));
-    } else {
-      resolve(message.result);
-    }
+    if (message.error) reject(new Error(`${message.error.message}: ${JSON.stringify(message.error.data ?? {})}`));
+    else resolvePending(message.result);
   }
 });
 
-await new Promise((resolve, reject) => {
-  socket.addEventListener("open", resolve, { once: true });
+await new Promise((resolveOpen, reject) => {
+  socket.addEventListener("open", resolveOpen, { once: true });
   socket.addEventListener("error", reject, { once: true });
 });
 
 function send(method, params = {}) {
   messageId += 1;
-  socket.send(JSON.stringify({ id: messageId, method, params }));
-  return new Promise((resolve, reject) => {
-    pending.set(messageId, { resolve, reject });
-  });
+  const id = messageId;
+  socket.send(JSON.stringify({ id, method, params }));
+  return new Promise((resolveSend, reject) => pending.set(id, { resolve: resolveSend, reject }));
 }
 
-await send("Page.enable");
-await send("Runtime.enable");
-await send("Log.enable");
-await send("Network.enable");
-if (viewportWidth > 0 && viewportHeight > 0) {
+async function evaluate(expression) {
+  const response = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  if (response.exceptionDetails) {
+    throw new Error(response.exceptionDetails.exception?.description ?? response.exceptionDetails.text);
+  }
+  return response.result?.value;
+}
+
+async function waitFor(expression, description, timeout = 15_000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await evaluate(`Boolean(${expression})`)) return;
+    await pause(100);
+  }
+  throw new Error(`Timed out waiting for ${description}`);
+}
+
+async function click(selector) {
+  await evaluate(`(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    if (!element) throw new Error(${JSON.stringify(`Missing selector: ${selector}`)});
+    if (element.disabled) throw new Error(${JSON.stringify(`Disabled selector: ${selector}`)});
+    if (element.getClientRects().length === 0) throw new Error(${JSON.stringify(`Hidden selector: ${selector}`)});
+    element.click();
+  })()`);
+  await pause();
+}
+
+async function setViewport(width, height) {
   await send("Emulation.setDeviceMetricsOverride", {
-    width: viewportWidth,
-    height: viewportHeight,
+    width,
+    height,
     deviceScaleFactor: 1,
-    mobile: viewportWidth < 800,
+    mobile: width < 800,
   });
 }
-await send("Page.navigate", { url: targetUrl });
-await new Promise((resolve) => setTimeout(resolve, 3500));
 
-const accessGate = await send("Runtime.evaluate", {
-  expression: `(() => {
-    const candidates = [...document.querySelectorAll("button, a")];
-    const target = candidates.find((element) => /确定访问|继续访问|确认访问/.test(element.textContent || ""));
-    if (!target) return null;
-    const rect = target.getBoundingClientRect();
-    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  })()`,
-  returnByValue: true,
-});
-const gatePoint = accessGate.result?.value;
-if (gatePoint?.x && gatePoint?.y) {
-  await send("Input.dispatchMouseEvent", {
-    type: "mousePressed",
-    x: gatePoint.x,
-    y: gatePoint.y,
-    button: "left",
-    clickCount: 1,
-  });
-  await send("Input.dispatchMouseEvent", {
-    type: "mouseReleased",
-    x: gatePoint.x,
-    y: gatePoint.y,
-    button: "left",
-    clickCount: 1,
-  });
-  await new Promise((resolve) => setTimeout(resolve, 2200));
+async function navigate() {
+  await send("Page.navigate", { url: targetUrl });
+  await waitFor(`document.readyState === "complete" && document.querySelector('[data-action="start"]')`, "offline app entry");
 }
 
-const result = await send("Runtime.evaluate", {
-  expression: `(async () => {
-    const pause = (ms = 25) => new Promise((resolve) => setTimeout(resolve, ms));
-    const debug = [];
-    const click = async (selector) => {
-      const element = document.querySelector(selector);
-      if (!element) throw new Error("Missing selector " + selector + " | debug=" + JSON.stringify(debug));
-      element.click();
-      await pause();
-    };
-    const collectVisibleHotspots = async () => {
-      const ids = [...document.querySelectorAll('[data-action="open-hotspot"]')]
-        .map((element) => element.dataset.id);
-      for (const id of ids) {
-        await click('[data-action="open-hotspot"][data-id="' + id + '"]');
-        await click("#save-hotspot");
-        debug.push({
-          id,
-          evidence: document.querySelector("#evidence-count")?.textContent,
-          saved: document.querySelector("#hotspot-modal")?.hasAttribute("hidden"),
-        });
-      }
-    };
+async function resetJourney() {
+  await click('[data-action="restart"]');
+  await click('[data-action="confirm-restart"]');
+  await waitFor(`document.querySelector("#app")?.dataset.view === "intro"`, "reset intro");
+}
 
-    await click("#start-game");
-    debug.push({
-      started: document.querySelector("#intro-screen")?.hasAttribute("hidden"),
-      panel: document.querySelector("#panel-title")?.textContent,
-      visibleRows: document.querySelectorAll('[data-action="open-hotspot"]').length,
-    });
-    await collectVisibleHotspots();
-    debug.push({
-      sequenceButtons: document.querySelectorAll('[data-action="sequence"]').length,
-      evidence: document.querySelector("#evidence-count")?.textContent,
-    });
-    for (const id of ["origin-legend", "yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"]) {
-      await click('[data-action="sequence"][data-id="' + id + '"]');
+async function enterChapter(chapterId) {
+  await click(`[data-list-node="${chapterId}"]`);
+  await click(`[data-preview-node="${chapterId}"] [data-action="enter-chapter"]`);
+  await waitFor(`document.querySelector("#app")?.dataset.view === "scene"`, `${chapterId} scene`);
+  await waitFor(`document.querySelector("#panorama-root canvas") || document.querySelector("#panorama-root .panorama-fallback")`, `${chapterId} panorama or fallback`);
+}
+
+async function openHotspot(hotspotId) {
+  await click(`[data-action="open-evidence"][data-hotspot-id="${hotspotId}"]`);
+  await waitFor(`document.querySelector("#archive-root .evidence-card")`, `${hotspotId} evidence`);
+  await click('#archive-root [data-action="close-archive"]');
+}
+
+async function investigate(hotspotIds) {
+  for (const hotspotId of hotspotIds) await openHotspot(hotspotId);
+}
+
+async function returnToMap() {
+  await click('.global-controls [data-action="return-map"]');
+  await waitFor(`document.querySelector("#app")?.dataset.view === "map"`, "migration map");
+}
+
+async function chooseRoute(route, occupationId) {
+  await click(`[data-action="choose-route"][data-route="${route}"]`);
+  await waitFor(`document.querySelector("#app")?.dataset.currentChapter === "${route}" || document.querySelector("#scene-title")?.textContent`, `${route} route`);
+  await click(`[data-action="choose-occupation"][data-route="${route}"][data-occupation-id="${occupationId}"]`);
+}
+
+async function classifyArchive() {
+  await click('#scene-task [data-action="open-archive"]');
+  const categories = {
+    "yunying-chain": "source",
+    "perak-tin": "source",
+    "gu-australia": "source",
+    "tin-rubber-economy": "context",
+    "gold-rush": "context",
+    "qiaopi-letter": "inference",
+  };
+  for (const [evidenceId, category] of Object.entries(categories)) {
+    await click(`[data-action="classify"][data-evidence-id="${evidenceId}"][data-category="${category}"]`);
+  }
+  await evaluate(`(() => {
+    const text = document.querySelector(".archive-classification")?.textContent ?? "";
+    if (!text.includes("已分类 6/6")) throw new Error("Archive classification incomplete: " + text);
+  })()`);
+  await click('#archive-root [data-action="close-archive"]');
+}
+
+async function showFinale() {
+  await click('[data-action="show-finale"]');
+  await waitFor(`document.querySelector("#app")?.dataset.view === "finale" && document.querySelector(".finale-card")`, "finale");
+}
+
+async function assertLayout(width) {
+  const layout = await evaluate(`({
+    viewport: innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    bodyWidth: document.body.scrollWidth,
+    evidence: document.querySelector("#evidence-count")?.textContent,
+    title: document.querySelector(".finale-card h2")?.textContent ?? document.querySelector("#scene-title")?.textContent
+  })`);
+  if (layout.viewport !== width || layout.documentWidth > width || layout.bodyWidth > width) {
+    throw new Error(`Horizontal overflow at ${width}px: ${JSON.stringify(layout)}`);
+  }
+  return layout;
+}
+
+async function screenshot(name) {
+  const capture = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  const path = resolve(artifactsDirectory, name);
+  await writeFile(path, Buffer.from(capture.data, "base64"));
+  return path;
+}
+
+async function addInitScript(source) {
+  const result = await send("Page.addScriptToEvaluateOnNewDocument", { source });
+  return result.identifier;
+}
+
+async function removeInitScript(identifier) {
+  if (identifier) await send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+}
+
+const ancestralHotspots = ["meizhou-gazetteer", "origin-legend", "yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"];
+const dockHotspots = ["songkou-route", "qiaopi-letter", "passage-ticket"];
+const malaysiaHotspots = ["kedah-branch", "perak-tin", "seremban-war", "tin-rubber-economy", "clan-network"];
+const australiaHotspots = ["gu-australia", "gold-rush", "customs-file", "little-bourke", "transnational-life"];
+
+try {
+  await send("Page.enable");
+  await send("Runtime.enable");
+  await send("Network.enable");
+
+  activeScenario = "desktop-both-routes-refresh";
+  await setViewport(1440, 900);
+  await navigate();
+  await resetJourney();
+  await click('[data-action="start"]');
+  await enterChapter("ancestral");
+  await investigate(ancestralHotspots);
+  for (const hotspotId of ["origin-legend", "yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"]) {
+    await click(`[data-action="sequence"][data-hotspot-id="${hotspotId}"]`);
+  }
+  await returnToMap();
+  await enterChapter("dock");
+  await investigate(dockHotspots.slice(0, 2));
+  await send("Page.reload", { ignoreCache: true });
+  await waitFor(`document.readyState === "complete" && !document.querySelector('[data-action="continue"]')?.hidden`, "saved journey after refresh");
+  await click('[data-action="continue"]');
+  await waitFor(`document.querySelector("#app")?.dataset.view === "scene" && document.querySelector("#scene-title")?.textContent === "松口码头的水路"`, "restored Songkou scene");
+  await evaluate(`(() => {
+    const investigated = document.querySelectorAll('#scene-task [data-action="open-evidence"][aria-pressed="true"]').length;
+    if (investigated !== 2) throw new Error("Songkou refresh lost progress: " + investigated);
+  })()`);
+  await openHotspot("passage-ticket");
+  await chooseRoute("malaysia", "mine");
+  await investigate(malaysiaHotspots);
+  await returnToMap();
+  await enterChapter("australia");
+  await click('[data-action="choose-occupation"][data-route="australia"][data-occupation-id="workshop"]');
+  await investigate(australiaHotspots);
+  await returnToMap();
+  await evaluate(`(() => {
+    for (const id of ["malaysia", "australia"]) {
+      if (document.querySelector('[data-list-node="' + id + '"]')?.dataset.status !== "complete") throw new Error("Route not complete: " + id);
     }
-    await click('[data-action="go-dock"]');
-    await collectVisibleHotspots();
-    await click('[data-action="choose-route"][data-route="${branch}"]');
-    await click('[data-action="choose-occupation"][data-id="${occupationId}"]');
-    await collectVisibleHotspots();
-    await click('[data-action="go-archive"]');
-    const categories = {
-      "yunying-chain": "source",
-      "perak-tin": "source",
-      "gu-australia": "source",
-      "tin-rubber-economy": "context",
-      "gold-rush": "context",
-      "qiaopi-letter": "inference",
-    };
-    for (const [id, category] of Object.entries(categories)) {
-      await click('[data-action="classify"][data-id="' + id + '"][data-category="' + category + '"]');
-    }
-    await click('[data-action="go-finale"]');
-    const finalTitle = document.querySelector("#panel-title")?.textContent;
-    if (finalTitle !== "迁徙不是一张单程票") {
-      throw new Error("Expected finale, received " + finalTitle);
-    }
-    return {
-      title: document.querySelector("#panel-title")?.textContent,
-      evidence: document.querySelector("#evidence-count")?.textContent,
-      finale: document.querySelector(".finale-card")?.textContent?.replace(/\\s+/g, " ").trim(),
-      bodyWidth: document.body.scrollWidth,
-      viewportWidth: window.innerWidth,
-    };
-  })()`,
-  awaitPromise: true,
-  returnByValue: true,
-});
+  })()`);
+  await enterChapter("archive");
+  await classifyArchive();
+  await showFinale();
+  const desktopLayout = await assertLayout(1440);
+  await evaluate(`(() => {
+    const text = document.querySelector(".finale-card")?.textContent ?? "";
+    if (!text.includes("马来亚、澳大利亚")) throw new Error("Finale does not include both routes");
+  })()`);
+  scenarios.push({ name: activeScenario, layout: desktopLayout, screenshot: await screenshot("release-desktop-finale-1440x900.png") });
 
-if (result.exceptionDetails) {
-  errors.push(result.exceptionDetails.text);
-}
+  activeScenario = "mobile-australia-finale";
+  await setViewport(390, 844);
+  await navigate();
+  await resetJourney();
+  await click('[data-action="start"]');
+  await enterChapter("dock");
+  await investigate(dockHotspots);
+  await chooseRoute("australia", "garden");
+  await investigate(australiaHotspots);
+  await returnToMap();
+  await enterChapter("archive");
+  await classifyArchive();
+  await showFinale();
+  const mobileLayout = await assertLayout(390);
+  await pause(3_700);
+  scenarios.push({ name: activeScenario, layout: mobileLayout, screenshot: await screenshot("release-mobile-finale-390x844.png") });
 
-if (screenshotPath) {
-  const capture = await send("Page.captureScreenshot", {
-    format: "png",
-    captureBeyondViewport: false,
+  activeScenario = "webgl-fallback";
+  await setViewport(1440, 900);
+  const webglScript = await addInitScript(`(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      if (["webgl", "webgl2", "experimental-webgl"].includes(String(type))) return null;
+      return original.call(this, type, ...args);
+    };
+  })();`);
+  await navigate();
+  await resetJourney();
+  await click('[data-action="start"]');
+  await enterChapter("dock");
+  await waitFor(`document.querySelector("#panorama-root .panorama-fallback")`, "WebGL static fallback");
+  await openHotspot("songkou-route");
+  const webglLayout = await assertLayout(1440);
+  scenarios.push({ name: activeScenario, layout: webglLayout, screenshot: await screenshot("release-webgl-fallback.png") });
+  await removeInitScript(webglScript);
+
+  activeScenario = "audio-fallback";
+  const audioScript = await addInitScript(`HTMLMediaElement.prototype.play = function() { return Promise.reject(new DOMException("Forced offline audio failure", "NotAllowedError")); };`);
+  await navigate();
+  await resetJourney();
+  await click('[data-action="start"]');
+  await waitFor(`document.querySelector("#toast")?.textContent.includes("音频未能播放")`, "audio fallback notice");
+  await enterChapter("dock");
+  await evaluate(`(() => {
+    const subtitle = document.querySelector("#subtitle");
+    if (!subtitle || subtitle.hidden || !subtitle.textContent.includes("梅江水面")) throw new Error("Complete subtitle missing after audio failure");
+  })()`);
+  await openHotspot("songkou-route");
+  scenarios.push({ name: activeScenario, layout: await assertLayout(1440), screenshot: await screenshot("release-audio-fallback.png") });
+  await removeInitScript(audioScript);
+
+  activeScenario = "storage-fallback";
+  const storageScript = await addInitScript(`Object.defineProperty(window, "localStorage", { configurable: true, get() { throw new DOMException("Forced offline storage failure", "SecurityError"); } });`);
+  await navigate();
+  await resetJourney();
+  await evaluate(`(() => {
+    if (!document.querySelector("#storage-status")?.textContent.includes("存储不可用")) throw new Error("Storage fallback status missing");
+  })()`);
+  await click('[data-action="start"]');
+  await enterChapter("dock");
+  await openHotspot("songkou-route");
+  scenarios.push({ name: activeScenario, layout: await assertLayout(1440), screenshot: await screenshot("release-storage-fallback.png") });
+  await removeInitScript(storageScript);
+
+  const disallowedRequests = networkRequests.filter((request) => {
+    if (request.scheme === "data:" || request.scheme === "blob:") return false;
+    return request.scheme !== "file:" || request.url !== targetUrl;
   });
-  await writeFile(screenshotPath, Buffer.from(capture.data, "base64"));
-}
+  if (disallowedRequests.length > 0) throw new Error(`Unexpected runtime requests: ${JSON.stringify(disallowedRequests)}`);
+  if (exceptions.length > 0) throw new Error(`Unhandled browser exceptions: ${JSON.stringify(exceptions)}`);
 
-await send("Browser.close").catch(() => undefined);
-socket.close();
-
-const smoke = result.result?.value;
-const actionableErrors = errors.filter(
-  (message) => !message.includes("the server responded with a status of 404"),
-);
-const unexpectedNetworkErrors = networkErrors.filter(
-  (entry) =>
-    !entry.url.endsWith("/hakka-guzhou/index.html") &&
-    !entry.url.endsWith("/favicon.ico"),
-);
-if (actionableErrors.length > 0 || unexpectedNetworkErrors.length > 0) {
-  console.error(
-    JSON.stringify(
-      {
-        errors: actionableErrors,
-        networkErrors,
-        smoke,
-      },
-      null,
-      2,
-    ),
-  );
+  console.log(JSON.stringify({
+    targetUrl,
+    staticResult,
+    scenarios,
+    requests: {
+      total: networkRequests.length,
+      byScheme: Object.fromEntries([...new Set(networkRequests.map((request) => request.scheme))].map((scheme) => [scheme, networkRequests.filter((request) => request.scheme === scheme).length])),
+      disallowed: disallowedRequests,
+    },
+    unhandledExceptions: exceptions,
+    consoleErrors,
+  }, null, 2));
+} catch (error) {
+  console.error(JSON.stringify({ scenario: activeScenario, error: error.stack, exceptions, consoleErrors }, null, 2));
   process.exitCode = 1;
-} else if (smoke?.title !== "迁徙不是一张单程票") {
-  console.error(JSON.stringify({ error: "Finale did not load", smoke }, null, 2));
-  process.exitCode = 1;
-} else {
-  console.log(JSON.stringify({ smoke, expectedGate404: networkErrors }, null, 2));
+} finally {
+  socket.close();
 }
