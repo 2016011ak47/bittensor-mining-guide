@@ -90,6 +90,8 @@ const evidenceLabels: Record<EvidenceKind, string> = {
 
 interface ArchiveContext {
   chapterId: ChapterId | null;
+  hotspotId?: string;
+  archiveTrigger?: "global" | "scene";
 }
 
 export interface AppShellOptions {
@@ -117,6 +119,8 @@ export class AppShell {
   private readonly window: Window | null;
   private saved: SaveData | null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingSave = false;
   private restartFocus: HTMLElement | null = null;
 
   constructor(private readonly root: HTMLElement, options: AppShellOptions = {}) {
@@ -135,7 +139,7 @@ export class AppShell {
       getNodeProgress: (nodeId) => this.nodeProgress(nodeId),
       onSelect: (nodeId) => this.dispatch({ type: "SELECT_NODE", nodeId }),
       onEnter: (nodeId) => this.enterNode(nodeId),
-      onViewChange: () => this.save(),
+      onViewChange: () => this.scheduleSave(),
       initialView: this.saved?.mapView,
     });
 
@@ -147,10 +151,12 @@ export class AppShell {
         this.dispatch(action);
         this.archive.update(this.state);
         this.syncArchiveMode();
+        this.root.querySelector<HTMLElement>(`[data-action="classify"][data-evidence-id="${action.evidenceId}"][data-category="${action.category}"]`)?.focus();
       },
-      onClose: () => {
+      onClose: (context) => {
         this.saveCurrentView();
         this.render();
+        this.restoreArchiveFocus(context);
       },
     });
 
@@ -165,16 +171,16 @@ export class AppShell {
 
   destroy(): void {
     this.saveCurrentView();
-    this.save();
+    this.flushSave();
     this.root.removeEventListener("click", this.handleClick);
     this.root.removeEventListener("input", this.handleInput);
     this.root.removeEventListener("keydown", this.handleKeydown);
     this.window?.removeEventListener("pagehide", this.handlePageHide);
     this.document.removeEventListener("fullscreenchange", this.handleFullscreenChange);
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.archive.close();
     this.map.destroy();
     this.panorama.destroy();
-    this.archive.close();
     this.media.dispose();
   }
 
@@ -211,11 +217,16 @@ export class AppShell {
         this.openArchive();
         break;
       case "sequence":
-        if (control.dataset.hotspotId) this.dispatch({ type: "SEQUENCE", hotspotId: control.dataset.hotspotId });
+        if (control.dataset.hotspotId) {
+          const hotspotId = control.dataset.hotspotId;
+          this.dispatch({ type: "SEQUENCE", hotspotId });
+          this.restoreSequenceFocus(hotspotId);
+        }
         break;
       case "choose-route":
         if (control.dataset.route === "malaysia" || control.dataset.route === "australia") {
           this.dispatch({ type: "CHOOSE_ROUTE", route: control.dataset.route });
+          this.element("#scene-title").focus();
         }
         break;
       case "choose-occupation": {
@@ -223,6 +234,7 @@ export class AppShell {
         const occupationId = control.dataset.occupationId;
         if ((route === "malaysia" || route === "australia") && occupationId) {
           this.dispatch({ type: "CHOOSE_OCCUPATION", route, occupationId });
+          this.root.querySelector<HTMLElement>(`[data-action="choose-occupation"][data-route="${route}"][data-occupation-id="${occupationId}"]`)?.focus();
         }
         break;
       }
@@ -264,19 +276,34 @@ export class AppShell {
     if (!target) return;
     const setting = target.dataset.setting;
     if (setting !== "bgmVolume" && setting !== "narrationVolume") return;
-    this.updateMedia({ [setting]: Number(target.value) });
+    this.media.setSettings({ [setting]: Number(target.value) });
+    this.applySettings();
+    this.scheduleSave();
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key === "Escape" && !this.element("#restart-confirmation").hidden) {
+    if (this.element("#restart-confirmation").hidden) return;
+    if (event.key === "Escape") {
       event.preventDefault();
       this.closeRestartConfirmation();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const cancel = this.element<HTMLButtonElement>('[data-action="cancel-restart"]');
+    const confirm = this.element<HTMLButtonElement>('[data-action="confirm-restart"]');
+    const active = this.document.activeElement;
+    if (event.shiftKey && active !== confirm) {
+      event.preventDefault();
+      confirm.focus();
+    } else if (!event.shiftKey && active !== cancel) {
+      event.preventDefault();
+      cancel.focus();
     }
   };
 
   private readonly handlePageHide = (): void => {
     this.saveCurrentView();
-    this.save();
+    this.flushSave();
   };
 
   private readonly handleFullscreenChange = (): void => {
@@ -307,7 +334,10 @@ export class AppShell {
 
   private enterNode(nodeId: string): void {
     const node = mapNodes.find((item) => item.id === nodeId);
-    if (node?.chapterId) this.dispatch({ type: "ENTER_CHAPTER", chapterId: node.chapterId });
+    if (node?.chapterId) {
+      this.dispatch({ type: "ENTER_CHAPTER", chapterId: node.chapterId });
+      if (this.state.view === "scene") this.element("#scene-title").focus();
+    }
   }
 
   private dispatch(action: StoryAction): void {
@@ -322,10 +352,10 @@ export class AppShell {
     }
     this.state = next;
     this.archive.update(this.state);
-    this.render();
     if (previous.view !== next.view || previous.currentChapter !== next.currentChapter) {
       this.enterCurrentView(true);
     }
+    this.render();
     this.save();
   }
 
@@ -354,15 +384,35 @@ export class AppShell {
     if (!hotspot || this.state.view !== "scene" || hotspot.chapterId !== this.state.currentChapter) return;
     this.saveCurrentView();
     this.dispatch({ type: "INVESTIGATE", hotspotId });
-    this.archive.openEvidence(hotspot.evidenceId, { chapterId: this.state.currentChapter });
+    this.archive.openEvidence(hotspot.evidenceId, { chapterId: this.state.currentChapter, hotspotId });
     this.syncArchiveMode();
   }
 
   private openArchive(): void {
     if (this.state.view === "intro") return;
+    const active = this.document.activeElement as HTMLElement | null;
+    const archiveTrigger = active?.closest("#scene-task") ? "scene" : "global";
     this.saveCurrentView();
-    this.archive.openArchive(this.state, { chapterId: this.state.currentChapter });
+    this.archive.openArchive(this.state, { chapterId: this.state.currentChapter, archiveTrigger });
     this.syncArchiveMode();
+  }
+
+  private restoreArchiveFocus(context: ArchiveContext): void {
+    if (context.hotspotId) {
+      this.root.querySelector<HTMLElement>(`[data-action="open-evidence"][data-hotspot-id="${context.hotspotId}"]`)?.focus();
+    } else if (context.archiveTrigger === "scene") {
+      this.root.querySelector<HTMLElement>('#scene-task [data-action="open-archive"]')?.focus();
+    } else {
+      this.root.querySelector<HTMLElement>('.global-controls [data-action="open-archive"]')?.focus();
+    }
+  }
+
+  private restoreSequenceFocus(hotspotId: string): void {
+    const same = this.root.querySelector<HTMLElement>(`[data-action="sequence"][data-hotspot-id="${hotspotId}"]:not([disabled])`);
+    const next = same
+      ?? this.root.querySelector<HTMLElement>('[data-action="sequence"]:not([disabled])')
+      ?? this.root.querySelector<HTMLElement>('#scene-task [data-action="return-map"]');
+    next?.focus();
   }
 
   private syncArchiveMode(): void {
@@ -388,7 +438,21 @@ export class AppShell {
     this.save();
   }
 
+  private scheduleSave(): void {
+    this.pendingSave = true;
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.flushSave(), 200);
+  }
+
+  private flushSave(): void {
+    if (!this.pendingSave) return;
+    this.save();
+  }
+
   private save(): void {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    this.pendingSave = false;
     if (this.state.view === "intro" && !this.saved) return;
     const data: SaveData = {
       schemaVersion: 1,
@@ -584,14 +648,23 @@ export class AppShell {
   private openRestartConfirmation(): void {
     const dialog = this.element("#restart-confirmation");
     this.restartFocus = this.document.activeElement as HTMLElement | null;
+    this.setRestartBackgroundInert(true);
     dialog.hidden = false;
     this.element<HTMLButtonElement>('[data-action="cancel-restart"]').focus();
   }
 
   private closeRestartConfirmation(): void {
     this.element("#restart-confirmation").hidden = true;
-    this.restartFocus?.focus();
+    this.setRestartBackgroundInert(false);
+    if (this.restartFocus?.isConnected) this.restartFocus.focus();
+    else this.element<HTMLButtonElement>('[data-action="start"]').focus();
     this.restartFocus = null;
+  }
+
+  private setRestartBackgroundInert(inert: boolean): void {
+    for (const selector of [".skip-link", ".app-header", "#main-content", "#archive-root"]) {
+      this.element(selector).inert = inert;
+    }
   }
 
   private restart(): void {
@@ -603,8 +676,8 @@ export class AppShell {
     this.map.setView({ x: 0, y: 0, scale: 1 });
     this.panorama.destroy();
     this.panorama = this.makePanorama(this.panoramaFactory);
-    this.closeRestartConfirmation();
     this.render();
+    this.closeRestartConfirmation();
     this.showToast(this.repository.isPersistent ? "已安全重开，旧进度已清除。" : "已重开；本次进度仅保留在当前会话。");
   }
 
