@@ -107,6 +107,10 @@ function parseKnownStringArray(value: unknown, isKnown: (id: string) => boolean)
 function parseChoices(value: unknown): Record<string, string> | null {
   if (!isRecord(value)) return null;
   const entries: [string, string][] = [];
+  if (value.route !== undefined) {
+    if (!isRouteId(value.route)) return null;
+    entries.push(["route", value.route]);
+  }
   for (const route of routeIds) {
     const key = `occupation-${route}`;
     const choice = value[key];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStoryState } from "../story/StoryEngine";
+import { createStoryState, reduceStory } from "../story/StoryEngine";
 import {
   BACKUP_KEY,
   SAVE_KEY,
@@ -79,6 +79,16 @@ function sampleSave(): SaveData {
   };
 }
 
+function routeChosenSave(): SaveData {
+  let story = reduceStory(createStoryState(), { type: "START" });
+  story = reduceStory(story, { type: "ENTER_CHAPTER", chapterId: "dock" });
+  for (const hotspotId of ["songkou-route", "qiaopi-letter", "passage-ticket"]) {
+    story = reduceStory(story, { type: "INVESTIGATE", hotspotId });
+  }
+  story = reduceStory(story, { type: "CHOOSE_ROUTE", route: "malaysia" });
+  return { ...sampleSave(), story };
+}
+
 describe("SaveRepository v1", () => {
   it("round-trips story progress, views, map position and media settings", () => {
     const storage = new FakeStorage();
@@ -89,6 +99,28 @@ describe("SaveRepository v1", () => {
     expect(new SaveRepository(storage).load()).toEqual(data);
     expect(repository.isPersistent).toBe(true);
     expect(SAVE_KEY).toBe("guzhou-duhai.save.v1");
+  });
+
+  it("round-trips choices.route from a real CHOOSE_ROUTE state across instances", () => {
+    const storage = new FakeStorage();
+    const data = routeChosenSave();
+
+    expect(data.story.choices.route).toBe("malaysia");
+    expect(new SaveRepository(storage).save(data)).toBe(true);
+    expect(new SaveRepository(storage).load()).toEqual(data);
+  });
+
+  it.each(["singapore", 42])("rejects an invalid choices.route value: %s", (route) => {
+    const storage = new FakeStorage();
+    const data = sampleSave();
+    const raw = JSON.stringify({
+      ...data,
+      story: { ...data.story, choices: { ...data.story.choices, route } },
+    });
+    storage.setItem(SAVE_KEY, raw);
+
+    expect(new SaveRepository(storage).load()).toBeNull();
+    expect(storage.getItem(BACKUP_KEY)).toBe(raw);
   });
 
   it("rebuilds a whitelist and never serializes DOM or player extras", () => {
@@ -168,12 +200,13 @@ describe("SaveRepository v0 migration", () => {
   it("migrates verified fields from the original top-level v0 shape", () => {
     const storage = new FakeStorage();
     const current = sampleSave();
+    const choices = { ...current.story.choices, route: "australia" };
     storage.setItem(SAVE_KEY, JSON.stringify({
       schemaVersion: 0,
       currentChapter: "dock",
       chapterStates: { dock: current.story.chapters.dock },
       evidence: current.story.evidence,
-      choices: current.story.choices,
+      choices,
       settings: current.settings,
       mapView: current.mapView,
       updatedAt: current.updatedAt,
@@ -190,7 +223,7 @@ describe("SaveRepository v0 migration", () => {
         currentChapter: "dock",
         chapters: { dock: current.story.chapters.dock },
         evidence: current.story.evidence,
-        choices: current.story.choices,
+        choices,
       },
     });
     expect(migrated?.story.chapters.ancestral).toEqual({ investigated: [], step: 0, complete: false });
