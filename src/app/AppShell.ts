@@ -656,8 +656,11 @@ export class AppShell {
   private closeRestartConfirmation(): void {
     this.element("#restart-confirmation").hidden = true;
     this.setRestartBackgroundInert(false);
-    if (this.restartFocus?.isConnected) this.restartFocus.focus();
-    else this.element<HTMLButtonElement>('[data-action="start"]').focus();
+    if (this.restartFocus?.isConnected && this.restartFocus.getClientRects().length > 0) {
+      this.restartFocus.focus();
+    } else {
+      this.element<HTMLButtonElement>('[data-action="start"]').focus();
+    }
     this.restartFocus = null;
   }
 

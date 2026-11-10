@@ -30,6 +30,7 @@ class FakeElement {
   disabled = false;
   inert = false;
   isConnected = true;
+  visible = true;
   textContent = "";
   innerHTML = "";
   value = "";
@@ -54,6 +55,7 @@ class FakeElement {
     return selector === "[data-action]" && this.dataset.action ? this : null;
   }
   focus(): void { this.ownerDocument.activeElement = this as unknown as HTMLElement; }
+  getClientRects(): object[] { return this.visible ? [{}] : []; }
   querySelector(_selector: string): FakeElement | null { return null; }
   querySelectorAll(_selector: string): FakeElement[] { return []; }
 }
@@ -236,6 +238,16 @@ describe("AppShell coordination", () => {
     fixture.root.emit("keydown", { key: "Escape", preventDefault: vi.fn() });
     expect(main.inert).toBe(false);
     expect(fixture.document.activeElement).toBe(opener as unknown as HTMLElement);
+  });
+
+  it("focuses the visible start button when a confirmed restart opener becomes hidden", () => {
+    const fixture = setup();
+    const finaleOpener = fixture.click("restart");
+    finaleOpener.visible = false;
+    fixture.click("confirm-restart");
+
+    const start = fixture.root.querySelector('[data-action="start"]');
+    expect(fixture.document.activeElement).toBe(start as unknown as HTMLElement);
   });
 
   it("coalesces map and volume writes while story actions and pagehide flush immediately", async () => {
