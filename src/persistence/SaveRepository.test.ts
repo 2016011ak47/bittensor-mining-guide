@@ -251,6 +251,26 @@ describe("SaveRepository degradation and reset", () => {
     expect(repository.load()).toEqual(data);
   });
 
+  it("keeps the newest memory save ahead of an older persistent value after a write failure", () => {
+    const storage = new FakeStorage();
+    const oldData = { ...sampleSave(), mapView: { x: 0, y: 0, scale: 1 }, updatedAt: "old" };
+    const newData = { ...sampleSave(), mapView: { x: 9, y: 4, scale: 2 }, updatedAt: "new" };
+    storage.setItem(SAVE_KEY, JSON.stringify(oldData));
+    const repository = new SaveRepository(storage);
+    expect(repository.load()).toEqual(oldData);
+
+    storage.failWrites = true;
+    expect(repository.save(newData)).toBe(false);
+    expect(repository.isPersistent).toBe(false);
+    expect(repository.load()).toEqual(newData);
+
+    storage.failWrites = false;
+    expect(repository.save(newData)).toBe(true);
+    expect(repository.isPersistent).toBe(true);
+    expect(repository.load()).toEqual(newData);
+    expect(new SaveRepository(storage).load()).toEqual(newData);
+  });
+
   it("keeps the current in-memory session when reads fail", () => {
     const storage = new FakeStorage();
     const repository = new SaveRepository(storage);

@@ -322,15 +322,18 @@ export class SaveRepository {
   private write(data: SaveData): boolean {
     if (!this.storage) {
       this.persistent = false;
+      this.ignorePersistent = true;
       return false;
     }
 
     try {
       this.storage.setItem(SAVE_KEY, JSON.stringify(data));
       this.persistent = true;
+      this.ignorePersistent = false;
       return true;
     } catch {
       this.persistent = false;
+      this.ignorePersistent = true;
       return false;
     }
   }
