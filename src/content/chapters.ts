@@ -1,0 +1,153 @@
+import { archiveEvidenceIds } from "./evidence";
+import type { ChapterDefinition, OccupationDefinition, RouteId } from "./types";
+
+const panoramaAsset = "assets/panoramas/songkou-sample.jpg";
+const previewAsset = "assets/illustrations/songkou-preview.svg";
+
+export const chapters: ChapterDefinition[] = [
+  {
+    id: "ancestral",
+    eyebrow: "第一幕 · 入梅",
+    title: "宗祠里的迁徙线",
+    period: "唐末至宋初 · 河东、赣南与梅州",
+    narration: "香火照亮族谱的边角。古姓的起源叙述、唐末南迁与宋代开基彼此相接。你要先辨认：哪些是族谱传统，哪些能作为确定的时间锚点。",
+    prompt: "调查宗祠中的五处线索，再完成迁徙排序。",
+    mapNodeId: "ancestral",
+    panoramaAsset,
+    previewAsset,
+    initialView: { yaw: -45, pitch: 0, hfov: 90 },
+    hotspotIds: ["meizhou-gazetteer", "origin-legend", "yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"],
+    completion: {
+      type: "sequence",
+      required: ["meizhou-gazetteer", "origin-legend", "yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"],
+    },
+  },
+  {
+    id: "dock",
+    eyebrow: "第二幕 · 出洋",
+    title: "松口码头的水路",
+    period: "近现代 · 梅江、韩江与南海",
+    narration: "梅江水面泛着薄雾。族谱没有告诉你每一位先人怎样上船，却记下了无数个迁出村落与海外地名。现在，你必须决定第一站。",
+    prompt: "调查行李与家书，选择马来亚或澳大利亚。",
+    mapNodeId: "dock",
+    panoramaAsset,
+    previewAsset,
+    initialView: { yaw: 0, pitch: 0, hfov: 90 },
+    hotspotIds: ["songkou-route", "qiaopi-letter", "passage-ticket"],
+    completion: {
+      type: "investigate",
+      required: ["songkou-route", "qiaopi-letter", "passage-ticket"],
+    },
+  },
+  {
+    id: "malaysia",
+    eyebrow: "第三幕甲 · 南洋",
+    title: "锡湖、橡胶与家书",
+    period: "19世纪中叶以后 · 马来亚",
+    narration: "船靠岸时，热带的潮气裹着锡米、橡胶和柴油的味道。古氏族谱记下吉打、霹雳、芙蓉、柔佛与吉隆坡；你将选择一个起点，但不要把时代背景误当成某个真人的完整履历。",
+    prompt: "选择一份营生，调查五处场景，再读完一封没有寄出的家书。",
+    mapNodeId: "malaysia",
+    panoramaAsset,
+    previewAsset,
+    initialView: { yaw: -30, pitch: 0, hfov: 90 },
+    hotspotIds: ["kedah-branch", "perak-tin", "seremban-war", "tin-rubber-economy", "clan-network"],
+    completion: {
+      type: "occupation",
+      required: ["kedah-branch", "perak-tin", "seremban-war", "tin-rubber-economy", "clan-network"],
+    },
+  },
+  {
+    id: "australia",
+    eyebrow: "第三幕乙 · 澳洲",
+    title: "金矿、海关与唐人街",
+    period: "1850年代以后 · 澳大利亚",
+    narration: "澳大利亚的关卡并不只查行李，也查面孔、指纹与去留资格。族谱只留下古淡权、古宝铮、古泽瀛等迁澳姓名；你要借有据的华人史，理解他们可能面对的时代。",
+    prompt: "通过海关检查，选择一份营生，调查五处场景。",
+    mapNodeId: "australia",
+    panoramaAsset,
+    previewAsset,
+    initialView: { yaw: 30, pitch: 0, hfov: 90 },
+    hotspotIds: ["gu-australia", "gold-rush", "customs-file", "little-bourke", "transnational-life"],
+    completion: {
+      type: "occupation",
+      required: ["gu-australia", "gold-rush", "customs-file", "little-bourke", "transnational-life"],
+    },
+  },
+  {
+    id: "archive",
+    eyebrow: "第四幕 · 核验",
+    title: "把故事放回档案",
+    period: "现在 · 史料抽屉",
+    narration: "一盏冷白灯照在桌面上。你收集到的材料并不都属于同一证据层级。把它们分开，才能让游戏里的故事经得起追问。",
+    prompt: "将六张材料卡分入三个抽屉。",
+    mapNodeId: "archive",
+    panoramaAsset,
+    previewAsset,
+    initialView: { yaw: 0, pitch: 0, hfov: 90 },
+    hotspotIds: [],
+    completion: { type: "classify", required: [...archiveEvidenceIds] },
+  },
+  {
+    id: "finale",
+    eyebrow: "尾声 · 留一条回去的路",
+    title: "迁徙不是一张单程票",
+    period: "从梅州出发，在海两端生活",
+    narration: "有人留在矿区，有人转入商号，有人在唐人街的后屋做木工。迁徙不是“离开故乡”的同义词，而是汇款、返乡、再入境、战争与家庭选择交织的一条长线。",
+    prompt: "带走你的结论，也可以回到码头走另一条路线。",
+    mapNodeId: "finale",
+    panoramaAsset,
+    previewAsset,
+    initialView: { yaw: 0, pitch: 0, hfov: 90 },
+    hotspotIds: [],
+    completion: { type: "read", required: [] },
+  },
+];
+
+export const occupations: Record<RouteId, OccupationDefinition[]> = {
+  malaysia: [
+    {
+      id: "mine",
+      title: "矿区劳工",
+      description: "从淘洗锡米或矿区杂工开始，工资不稳，却最接近族谱中的“大霹雳开锡湖”。",
+      outcome: "你熟悉了矿区的班次与同乡网络，也开始明白“抵达锡矿”不等于“拥有锡矿”。",
+      sourceIds: ["S2", "S3", "S4"],
+    },
+    {
+      id: "plantation",
+      title: "种植园工",
+      description: "割胶、除草、运输，在热带天气中换取固定但微薄的收入。",
+      outcome: "你把一部分工钱寄回梅州。橡胶园让你留下，但并没有立刻带来土地。",
+      sourceIds: ["S3", "S4"],
+    },
+    {
+      id: "shop",
+      title: "杂货铺帮手",
+      description: "替同乡看店、记账、送货，靠语言与宗亲网络接近城市商业。",
+      outcome: "你学会在矿区、胶园与街市之间转手货物。小生意比采矿稳定，却同样依赖赊账与信任。",
+      sourceIds: ["S3"],
+    },
+  ],
+  australia: [
+    {
+      id: "garden",
+      title: "菜园与农牧劳动",
+      description: "在城郊菜园、牧场或农场做工，收入随季节与市场波动。",
+      outcome: "你熟悉了土地与市场，但身份限制仍让每一次离境和回来都充满不确定。",
+      sourceIds: ["S5"],
+    },
+    {
+      id: "workshop",
+      title: "家具作坊",
+      description: "在唐人街附近学习木工、上漆与订单交付，把家乡手艺变成城市生意。",
+      outcome: "作坊让你进入城市商业网络，也让你意识到华人社区需要自己的学校、社团与互助。",
+      sourceIds: ["S5", "S6"],
+    },
+    {
+      id: "herbalist",
+      title: "草药铺学徒",
+      description: "辨认药材、接待同乡顾客，在正式医疗资源之外提供熟悉的照护方式。",
+      outcome: "草药铺既是生意，也是知识网络。店里的语言、账本和药柜共同保存了移民生活的细节。",
+      sourceIds: ["S6"],
+    },
+  ],
+};
