@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">松口水路场景示意</title>
+  <desc id="desc">原创艺术复原插画：晨雾中的梅江、骑楼、木码头与篷船，不是历史照片。</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#263e50"/><stop offset=".7" stop-color="#c8996f"/><stop offset="1" stop-color="#d9b17d"/></linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#52777a"/><stop offset="1" stop-color="#183c47"/></linearGradient>
+    <radialGradient id="sun"><stop stop-color="#f7d792"/><stop offset="1" stop-color="#f7d792" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#d9c7a5" stop-opacity="0"/><stop offset=".5" stop-color="#d9c7a5" stop-opacity=".35"/><stop offset="1" stop-color="#d9c7a5" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1200" height="370" fill="url(#sky)"/>
+  <circle cx="825" cy="145" r="145" fill="url(#sun)"/><circle cx="825" cy="145" r="37" fill="#f3d292"/>
+  <path d="M0 245 100 180 190 227 310 133 430 228 545 167 670 234 790 175 930 229 1060 157 1200 228V370H0Z" fill="#6b7b70"/>
+  <path d="M0 282 120 231 230 282 370 210 500 285 650 234 790 290 930 223 1080 277 1200 238V380H0Z" fill="#4d695f"/>
+  <path d="M0 318 150 280 270 321 420 275 580 328 760 283 920 323 1080 282 1200 311V382H0Z" fill="#35564e"/>
+  <rect y="330" width="1200" height="345" fill="url(#water)"/>
+  <rect y="280" width="1200" height="115" fill="url(#mist)"/>
+  <g stroke="#bca278" stroke-opacity=".3" stroke-width="3">
+    <path d="M15 409h145m58 25h170m-310 49h210m390-67h190m-102 59h220m-65 61h236M390 573h235M35 613h210"/>
+  </g>
+  <g fill="#aa9069" stroke="#4c574c" stroke-width="4">
+    <path d="M30 242h140v109H30Z"/><path d="M180 220h135v133H180Z"/><path d="M327 259h155v96H327Z"/>
+    <path d="M925 249h135v105H925Z"/><path d="M1070 227h115v128h-115Z"/>
+  </g>
+  <g fill="#344b48">
+    <path d="m17 244 38-31h99l31 31Z"/><path d="m166 222 35-35h99l30 35Z"/><path d="m314 261 40-30h114l29 30Z"/>
+    <path d="m911 251 35-32h102l27 32Z"/><path d="m1057 229 30-35h83l29 35Z"/>
+    <path d="M52 265h25v34H52Zm50 0h25v34h-25Zm101-20h24v34h-24Zm48 0h24v34h-24Zm101 35h26v31h-26Zm55 0h26v31h-26Zm546-12h25v33h-25Zm52 0h25v33h-25Zm87-20h23v34h-23Zm43 0h23v34h-23Z"/>
+  </g>
+  <g fill="#5b5742"><path d="M27 326h148v12H27Zm150 0h143v12H177Zm146 0h164v12H323Zm597 0h145v12H920Zm145 0h125v12h-125Z"/></g>
+  <path d="m710 369 142 1 151 305H690Z" fill="#6f5b3e"/>
+  <g stroke="#342f28" stroke-width="4" opacity=".7"><path d="M704 401h166m-174 35h187m-194 43h209m-218 55h233m-244 73h265m-273 88h290"/></g>
+  <g fill="#3e4336"><path d="M707 359h9v103h-9Zm140 0h9v107h-9ZM700 471h12v132h-12Zm198 20h12v139h-12Z"/></g>
+  <ellipse cx="552" cy="446" rx="119" ry="15" fill="#153d43" opacity=".45"/>
+  <path d="m438 397 212 1-29 31-147 5-25-17Z" fill="#343c33"/>
+  <path d="m449 397 190 1-13 12H460Z" fill="#9a7044"/>
+  <path d="M498 363h101v36H498Z" fill="#62583f"/>
+  <path d="m484 364 28-24h75l27 24Z" fill="#303f38"/>
+  <path d="M512 370h22v25h-22Zm40 0h22v25h-22Z" fill="#213d39"/>
+  <path d="M550 340V263m0 9 82 75" fill="none" stroke="#4f4b37" stroke-width="4"/>
+  <path d="m556 281 69 63-69-17Z" fill="#b19d73" opacity=".8"/>
+  <g fill="#263d38"><circle cx="745" cy="348" r="6"/><path d="m738 355 14-1 5 30h-23Z"/><circle cx="812" cy="350" r="6"/><path d="m806 356 13-1 4 29h-21Z"/></g>
+  <rect x="34" y="34" width="330" height="83" rx="8" fill="#172f37" opacity=".82"/>
+  <text x="58" y="72" fill="#f0dfbd" font-size="29" font-family="system-ui, sans-serif" letter-spacing="3">松口水路 · 场景示意</text>
+  <text x="59" y="99" fill="#c8b997" font-size="16" font-family="system-ui, sans-serif" letter-spacing="2">艺术复原 · 非历史照片</text>
+  <rect x="10" y="10" width="1180" height="655" rx="3" fill="none" stroke="#d2b47c" stroke-opacity=".45" stroke-width="2"/>
+</svg>
