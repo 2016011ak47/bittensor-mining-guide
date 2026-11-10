@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light;
+  --paper: #eee5d1;
+  --paper-light: #faf5e9;
+  --paper-deep: #d9cbb1;
+  --ink: #19251f;
+  --ink-soft: #4c5750;
+  --pine: #173e35;
+  --pine-light: #2e6654;
+  --cinnabar: #a44b35;
+  --cinnabar-deep: #793426;
+  --sea: #286573;
+  --sea-light: #dbe9e7;
+  --bronze: #a77b38;
+  --gold: #d8bd81;
+  --line: rgba(52, 48, 35, 0.18);
+  --shadow: 0 20px 60px rgba(18, 29, 24, 0.22);
+  --font-display: "STKaiti", "KaiTi", "Kaiti SC", "Noto Serif CJK SC", serif;
+  --font-serif: "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif;
+  --font-ui: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --header-height: 76px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-width: 320px; min-height: 100%; }
+body {
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-ui);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, summary { font: inherit; }
+button, summary { touch-action: manipulation; }
+button { color: inherit; }
+button:not(:disabled), summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.52; }
+button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+[hidden] { display: none !important; }
+svg { width: 1.2em; height: 1.2em; stroke-width: 1.8; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  padding: 8px 14px;
+  color: var(--paper-light);
+  background: var(--pine);
+  transform: translateY(-150%);
+}
+.skip-link:focus { transform: translateY(0); }
+body.large-text { font-size: 118%; }
+body.large-text .scene-sidebar { font-size: 1.06rem; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -3,184 +3,95 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="古舟渡海：用三维场景了解梅州古姓从宗祠走向马来西亚和澳大利亚的迁徙史。"
-    />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%237d2e24'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='38' fill='%23f2d9a8'%3E%E5%8F%A4%3C/text%3E%3C/svg%3E"
-    />
+    <meta name="theme-color" content="#173e35" />
+    <meta name="description" content="古舟渡海：以离线全景、迁徙地图和分层档案了解梅州古氏的海外迁徙史。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%237d2e24'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='38' fill='%23f2d9a8'%3E%E5%8F%A4%3C/text%3E%3C/svg%3E" />
     <title>古舟渡海｜梅州古氏的百年迁徙</title>
   </head>
   <body>
-    <main id="app" class="game-shell">
-      <section class="stage-pane" aria-label="三维历史舞台">
-        <div id="three-stage" class="three-stage"></div>
-        <div class="stage-wash" aria-hidden="true"></div>
+    <div id="app" class="app-shell" data-view="intro">
+      <a class="skip-link" href="#main-content">跳到主要内容</a>
+      <header class="app-header">
+        <div class="brand" aria-label="古舟渡海，梅州古氏迁徙史">
+          <span class="brand-seal" aria-hidden="true">古</span>
+          <span><strong>古舟渡海</strong><small>梅州古氏迁徙史</small></span>
+        </div>
+        <nav class="global-controls" aria-label="全局控制">
+          <button type="button" data-action="return-map" aria-label="返回迁徙地图"><i data-lucide="map-pinned" aria-hidden="true"></i><span>地图</span></button>
+          <button type="button" data-action="open-archive" aria-label="打开证据档案"><i data-lucide="archive" aria-hidden="true"></i><span>档案</span></button>
+          <button type="button" data-action="toggle-bgm" aria-label="关闭背景音乐" aria-pressed="true"><i data-lucide="music-2" aria-hidden="true"></i><span>音乐</span></button>
+          <button type="button" data-action="toggle-narration" aria-label="关闭旁白" aria-pressed="true"><i data-lucide="speech" aria-hidden="true"></i><span>旁白</span></button>
+          <button type="button" data-action="toggle-mute" aria-label="静音" aria-pressed="false"><i data-lucide="volume-2" aria-hidden="true"></i><span>静音</span></button>
+          <button type="button" data-action="toggle-subtitles" aria-label="隐藏字幕" aria-pressed="true"><i data-lucide="captions" aria-hidden="true"></i><span>字幕</span></button>
+          <button type="button" data-action="toggle-large-text" aria-label="开启大字模式" aria-pressed="false"><i data-lucide="type" aria-hidden="true"></i><span>大字</span></button>
+          <button type="button" data-action="fullscreen" aria-label="进入全屏" aria-pressed="false"><i data-lucide="maximize-2" aria-hidden="true"></i><span>全屏</span></button>
+          <button type="button" data-action="restart" aria-label="确认后重新开始"><i data-lucide="rotate-ccw" aria-hidden="true"></i><span>重开</span></button>
+        </nav>
+        <details class="volume-settings">
+          <summary>音量</summary>
+          <label>音乐<input type="range" min="0" max="1" step="0.05" value="0.6" data-setting="bgmVolume" /></label>
+          <label>旁白<input type="range" min="0" max="1" step="0.05" value="0.8" data-setting="narrationVolume" /></label>
+        </details>
+      </header>
 
-        <header class="topbar">
-          <div class="brand">
-            <span class="brand-seal" aria-hidden="true">古</span>
-            <span class="brand-copy">
-              <strong>古舟渡海</strong>
-              <small>梅州古氏迁徙史</small>
-            </span>
+      <main id="main-content" class="app-main">
+        <section id="intro-view" class="intro-view" aria-labelledby="intro-title">
+          <div class="intro-art" aria-hidden="true"><span>梅江</span><span>松口</span><span>南洋</span><span>澳洲</span></div>
+          <article class="intro-card">
+            <p class="eyebrow">梅州古氏 · 交互历史课</p>
+            <h1 id="intro-title">古舟渡海</h1>
+            <p class="intro-lead">从宗祠、松口码头到马来亚与澳大利亚，以族谱、时代档案和合理推断，辨认一段跨国迁徙史的已知与空白。</p>
+            <p>古远舟是课堂中的复合人物。真实姓名只作档案锚点；场景画面均为“场景示意 · 艺术复原”，不冒充史料。</p>
+            <div class="intro-actions">
+              <button type="button" class="primary-button" data-action="start"><i data-lucide="play" aria-hidden="true"></i>开始新旅程</button>
+              <button type="button" class="primary-button continue-button" data-action="continue" hidden><i data-lucide="book-open" aria-hidden="true"></i>继续上次旅程</button>
+            </div>
+            <p id="storage-status" class="storage-status">进度自动保存在本机</p>
+          </article>
+        </section>
+
+        <section id="map-view" class="map-view" aria-label="迁徙地图" hidden>
+          <div id="map-root"></div>
+        </section>
+
+        <section id="scene-view" class="scene-view" aria-labelledby="scene-title" hidden>
+          <div class="scene-stage">
+            <div id="panorama-root" aria-label="可拖动全景场景"></div>
+            <div class="scene-caption"><span>场景示意 · 艺术复原</span><span>拖动旋转 · 滚轮或双指缩放</span></div>
+            <p id="subtitle" class="subtitle" aria-live="polite"></p>
           </div>
-          <div class="topbar-actions" aria-label="课件控制">
-            <button class="icon-button" id="music-toggle" type="button" aria-label="关闭音乐">
-              <i data-lucide="music-2" aria-hidden="true"></i>
-              <span>音乐</span>
-            </button>
-            <label class="volume-control">
-              <span class="sr-only">音乐音量</span>
-              <input id="volume-range" type="range" min="0" max="1" step="0.01" value="0.34" />
-            </label>
-            <button class="icon-button" id="narration-toggle" type="button" aria-label="开启旁白">
-              <i data-lucide="speech" aria-hidden="true"></i>
-              <span>旁白</span>
-            </button>
-            <button class="icon-button" id="text-size-toggle" type="button" aria-label="开启课堂大字模式" aria-pressed="false">
-              <i data-lucide="type" aria-hidden="true"></i>
-              <span>大字</span>
-            </button>
-            <button class="icon-button" id="sources-open" type="button" aria-label="打开史料抽屉">
-              <i data-lucide="archive" aria-hidden="true"></i>
-              <span>史料</span>
-            </button>
-            <button class="icon-button" id="reset-game" type="button" aria-label="重新开始">
-              <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-              <span>重置</span>
-            </button>
+          <aside class="scene-sidebar">
+            <header class="scene-heading">
+              <p id="scene-eyebrow" class="eyebrow"></p>
+              <h1 id="scene-title" tabindex="-1"></h1>
+              <p id="scene-period"></p>
+              <p id="scene-narration"></p>
+              <p id="scene-prompt" class="scene-prompt"></p>
+              <p>本章进度 <strong id="scene-progress">0/0</strong> · 已收 <strong id="evidence-count">0</strong> 份证据</p>
+            </header>
+            <div id="scene-task" class="scene-task"></div>
+          </aside>
+        </section>
+
+        <section id="finale-view" class="finale-view" hidden>
+          <div id="finale-content"></div>
+          <p id="finale-subtitle" class="sr-only">完整章节叙述显示在结局正文中。</p>
+        </section>
+      </main>
+
+      <div id="archive-root"></div>
+      <section id="restart-confirmation" class="confirmation-backdrop" role="dialog" aria-modal="true" aria-labelledby="restart-title" hidden>
+        <article class="confirmation-card">
+          <h2 id="restart-title">重新开始并清除进度？</h2>
+          <p>这会清除本机保存的章节、路线、职业、分类与视角。选择“继续旅程”可保留当前进度。</p>
+          <div class="button-row">
+            <button type="button" class="secondary-button" data-action="cancel-restart">继续旅程</button>
+            <button type="button" class="danger-button" data-action="confirm-restart">清除并重新开始</button>
           </div>
-        </header>
-
-        <div class="scene-card" aria-live="polite">
-          <p id="stage-eyebrow">第一幕 · 入梅</p>
-          <h1 id="stage-title">宗祠里的迁徙线</h1>
-          <p id="stage-period">唐末至宋初 · 河东、赣南与梅州</p>
-        </div>
-
-        <div class="stage-instruction">
-          <i data-lucide="mouse-pointer-click" aria-hidden="true"></i>
-          <span>拖拽旋转场景，点击发光标记调查</span>
-        </div>
-
-        <div class="route-legend" aria-label="当前路线">
-          <span id="route-status">尚未选择路线</span>
-          <span class="route-line" aria-hidden="true"></span>
-          <span id="progress-status">调查 0 处</span>
-        </div>
+        </article>
       </section>
-
-      <aside class="story-pane" aria-label="故事与任务">
-        <div class="story-scroll">
-          <nav class="chapter-steps" aria-label="课件进度">
-            <button type="button" data-step="ancestral"><span>1</span>入梅</button>
-            <button type="button" data-step="dock"><span>2</span>出洋</button>
-            <button type="button" data-step="branch"><span>3</span>落脚</button>
-            <button type="button" data-step="archive"><span>4</span>核验</button>
-          </nav>
-
-          <section class="story-head">
-            <p id="panel-eyebrow" class="eyebrow">第一幕 · 入梅</p>
-            <h2 id="panel-title">宗祠里的迁徙线</h2>
-            <p id="panel-narration" class="narration"></p>
-            <p id="panel-prompt" class="prompt"></p>
-          </section>
-
-          <section id="interaction-area" class="interaction-area"></section>
-        </div>
-
-        <footer class="panel-footer">
-          <div class="evidence-meter">
-            <span>档案已收</span>
-            <strong id="evidence-count">0</strong>
-            <span>份</span>
-          </div>
-          <p>史实、背景与推断分层标注</p>
-        </footer>
-      </aside>
-    </main>
-
-    <section id="intro-screen" class="intro-screen" aria-labelledby="intro-title">
-      <div class="intro-noise" aria-hidden="true"></div>
-      <div class="intro-card">
-        <div class="intro-mark">
-          <span class="seal-large" aria-hidden="true">古</span>
-          <span class="vertical-rule" aria-hidden="true"></span>
-          <p>梅州古氏 · 交互历史课</p>
-        </div>
-        <p class="intro-kicker">从宗祠到南洋与澳洲</p>
-        <h1 id="intro-title">古舟渡海</h1>
-        <p class="intro-lead">
-          你叫古远舟，一个虚构的梅州古姓后人。祖屋梁上悬着旧灯笼，箱底压着两个地名：
-          马来亚与澳大利亚。曾祖辈究竟走过哪条路，只留下族谱、地名与几张不完整的名录。
-        </p>
-        <div class="intro-principles">
-          <span>宗族记忆</span>
-          <span>时代档案</span>
-          <span>证据分层</span>
-        </div>
-        <div class="intro-actions">
-          <button id="start-game" class="primary-button" type="button">
-            <i data-lucide="play" aria-hidden="true"></i>
-            进入旅程
-          </button>
-          <button id="intro-sources" class="text-button" type="button">
-            先看史料
-            <i data-lucide="chevron-right" aria-hidden="true"></i>
-          </button>
-        </div>
-        <p class="intro-note">
-          主角是复合人物；古云应、古延绶、古其涌、古春荣、古淡权、古宝铮、古泽瀛等真实姓名仅作档案锚点。
-          音乐由浏览器实时合成，首次点击后开始。
-        </p>
-      </div>
-    </section>
-
-    <section id="hotspot-modal" class="modal-backdrop" hidden aria-modal="true" role="dialog">
-      <article class="detail-modal">
-        <button class="modal-close" type="button" data-action="close-hotspot" aria-label="关闭">
-          <i data-lucide="x" aria-hidden="true"></i>
-        </button>
-        <div id="hotspot-kind" class="kind-badge"></div>
-        <p id="hotspot-label" class="eyebrow"></p>
-        <h2 id="hotspot-title"></h2>
-        <p id="hotspot-summary" class="detail-summary"></p>
-        <p id="hotspot-detail" class="detail-body"></p>
-        <div id="hotspot-sources" class="source-links"></div>
-        <div class="modal-actions">
-          <button id="save-hotspot" class="primary-button" type="button" data-action="save-hotspot">
-            <i data-lucide="book-marked" aria-hidden="true"></i>
-            收入档案
-          </button>
-          <button class="text-button" type="button" data-action="close-hotspot">返回场景</button>
-        </div>
-      </article>
-    </section>
-
-    <section id="sources-drawer" class="modal-backdrop" hidden aria-modal="true" role="dialog">
-      <article class="source-drawer">
-        <div class="drawer-head">
-          <div>
-            <p class="eyebrow">来源与边界</p>
-            <h2>史料抽屉</h2>
-          </div>
-          <button class="modal-close" type="button" data-action="close-sources" aria-label="关闭">
-            <i data-lucide="x" aria-hidden="true"></i>
-          </button>
-        </div>
-        <p class="drawer-intro">
-          以下来源构成本课件的主要证据基础。族谱整理材料、媒体引述和官方档案的证据效力不同，
-          游戏中的徽标会明确区分。
-        </p>
-        <div id="source-list" class="source-list"></div>
-      </article>
-    </section>
-
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
