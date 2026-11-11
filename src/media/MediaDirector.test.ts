@@ -50,7 +50,7 @@ function createDirector(settings?: Partial<MediaSettings>) {
   const elements: FakeAudio[] = [];
   const director = new MediaDirector({
     bgmSrc: "assets/audio/bgm/songkou-sample.mp3",
-    settings,
+    settings: { narrationEnabled: true, ...settings },
     createAudio: () => {
       const element = new FakeAudio();
       elements.push(element);
@@ -87,7 +87,7 @@ describe("MediaDirector autoplay and local assets", () => {
     expect(narration.playCalls).toBe(1);
   });
 
-  it("keeps the complete subtitle without narration audio and never uses browser speech", async () => {
+  it("does not turn missing narration into a fake subtitle and never uses browser speech", async () => {
     const speak = vi.fn();
     vi.stubGlobal("speechSynthesis", { speak });
     const { director, narration } = createDirector();
@@ -96,7 +96,7 @@ describe("MediaDirector autoplay and local assets", () => {
     director.setChapter(getChapter("dock")!);
     await director.playNarration(undefined, getChapter("dock")!.narration);
 
-    expect(director.subtitle).toBe(getChapter("dock")!.narration);
+    expect(director.subtitle).toBe("");
     expect(director.status.audioAvailable).toBe(true);
     expect(narration.playCalls).toBe(0);
     expect(speak).not.toHaveBeenCalled();
@@ -189,15 +189,42 @@ describe("MediaDirector chapter transitions", () => {
     director.setChapter(dockWithNarration());
     await director.unlock();
     expect(bgm.volume).toBeCloseTo(0.6 * 0.35);
+    expect(director.status.narrationActive).toBe(true);
 
     narration.dispatch("ended");
     expect(bgm.volume).toBeCloseTo(0.6);
+    expect(director.status.narrationActive).toBe(false);
 
     await director.playNarration("dock.mp3", "完整字幕");
     expect(bgm.volume).toBeCloseTo(0.6 * 0.35);
+    expect(director.status.narrationActive).toBe(true);
     director.stopNarration();
     expect(bgm.volume).toBeCloseTo(0.6);
+    expect(director.status.narrationActive).toBe(false);
     expect(director.subtitle).toBe("完整字幕");
+  });
+});
+
+describe("MediaDirector status notifications", () => {
+  it("notifies the shell when narration starts and ends", async () => {
+    const statuses: boolean[] = [];
+    const elements: FakeAudio[] = [];
+    const director = new MediaDirector({
+      settings: { narrationEnabled: true },
+      onStatusChange: (status) => statuses.push(status.narrationActive),
+      createAudio: () => {
+        const element = new FakeAudio();
+        elements.push(element);
+        return element as unknown as HTMLAudioElement;
+      },
+    });
+    const narration = elements[1];
+    director.setChapter(dockWithNarration());
+    await director.unlock();
+    narration.dispatch("ended");
+
+    expect(statuses).toContain(true);
+    expect(statuses.at(-1)).toBe(false);
   });
 });
 

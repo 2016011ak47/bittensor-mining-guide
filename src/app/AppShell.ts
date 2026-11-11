@@ -48,7 +48,7 @@ import type { MediaSettings } from "../media/types";
 import { PanoramaView } from "../panorama/PanoramaView";
 import type { PanoramaViewCallbacks } from "../panorama/types";
 import { SaveRepository, type SaveData } from "../persistence/SaveRepository";
-import { createStoryState, getNodeStatus, reduceStory } from "../story/StoryEngine";
+import { createStoryState, getJourneyEvidenceIds, getNodeStatus, reduceStory } from "../story/StoryEngine";
 
 const iconSet = {
   Archive,
@@ -83,7 +83,7 @@ const hotspotIcons: Record<HotspotDefinition["icon"], string> = {
 };
 
 const evidenceLabels: Record<EvidenceKind, string> = {
-  source: "族谱直证",
+  source: "族谱/文献记载",
   context: "时代背景",
   inference: "合理推断",
 };
@@ -128,7 +128,10 @@ export class AppShell {
     this.window = this.document.defaultView;
     this.repository = options.repository ?? new SaveRepository();
     this.saved = this.repository.load();
-    this.media = options.media ?? new MediaDirector({ settings: this.saved?.settings });
+    this.media = options.media ?? new MediaDirector({
+      settings: this.saved?.settings,
+      onStatusChange: () => this.syncMediaControls(),
+    });
     if (this.saved) this.media.setSettings(this.saved.settings);
     this.refreshIcons = options.refreshIcons ?? (() => createIcons({ icons: iconSet }));
 
@@ -507,7 +510,18 @@ export class AppShell {
     narrationVolume.value = String(settings.narrationVolume);
     const subtitle = this.element("#subtitle");
     subtitle.hidden = !settings.subtitles || this.state.view === "intro" || this.state.view === "map";
-    subtitle.textContent = this.media.subtitle || (this.state.currentChapter ? getChapter(this.state.currentChapter)?.narration ?? "" : "");
+    if (this.media.subtitle && settings.narrationEnabled && this.media.status.narrationActive) {
+      subtitle.textContent = this.media.subtitle;
+    } else if (this.state.currentChapter) {
+      const chapter = getChapter(this.state.currentChapter);
+      const hotspotCount = chapter ? getChapterHotspots(chapter.id).length : 0;
+      const investigated = chapter ? this.state.chapters[chapter.id].investigated.length : 0;
+      subtitle.textContent = hotspotCount > 0
+        ? `本章调查进度 ${investigated}/${hotspotCount}：${chapter?.prompt ?? ""}`
+        : chapter?.prompt ?? "";
+    } else {
+      subtitle.textContent = "";
+    }
   }
 
   private syncToggle(action: string, pressed: boolean, label: string): void {
@@ -524,7 +538,7 @@ export class AppShell {
     this.element('[data-action="continue"]').hidden = !this.saved;
     this.element<HTMLButtonElement>('[data-action="return-map"]').disabled = this.state.view === "intro" || this.state.view === "map";
     this.element<HTMLButtonElement>('[data-action="open-archive"]').disabled = this.state.view === "intro";
-    this.element("#evidence-count").textContent = String(this.state.evidence.length);
+    this.element("#evidence-count").textContent = String(getJourneyEvidenceIds(this.state).length);
     this.map.render();
 
     if (this.state.currentChapter) {
@@ -579,7 +593,7 @@ export class AppShell {
         return this.renderOccupations(chapter.id as RouteId) + hotspotBlock + (progress.complete ? `<button class="primary-button" type="button" data-action="return-map">返回地图，进入档案室<i data-lucide="chevron-right" aria-hidden="true"></i></button>` : "");
       case "classify": {
         const correct = archiveEvidenceIds.filter((id) => this.state.categories[id] === expectedCategories[id]).length;
-        return `<section class="task-section"><h3>六卡证据分类</h3><p>已正确分类 ${correct}/6。分类只改变证据层级判断，不改写原始材料。</p><button class="primary-button" type="button" data-action="open-archive"><i data-lucide="archive" aria-hidden="true"></i>打开档案室分类</button>${progress.complete ? `<button class="primary-button" type="button" data-action="show-finale">形成迁徙结论<i data-lucide="chevron-right" aria-hidden="true"></i></button>` : ""}</section>`;
+        return `<section class="task-section"><h3>六卡证据分类</h3><p>本路线已收集 ${getJourneyEvidenceIds(this.state).length} 份档案；分类区另附 2 份另一路线对照卡，不要求先完成双路线。已正确分类 ${correct}/6。</p><button class="primary-button" type="button" data-action="open-archive"><i data-lucide="archive" aria-hidden="true"></i>打开档案室分类</button>${progress.complete ? `<button class="primary-button" type="button" data-action="show-finale">形成迁徙结论<i data-lucide="chevron-right" aria-hidden="true"></i></button>` : ""}</section>`;
       }
       case "read":
         return "";
@@ -589,12 +603,12 @@ export class AppShell {
   private renderSequence(chapter: ChapterDefinition): string {
     const progress = this.state.chapters[chapter.id];
     if (progress.investigated.length < chapter.hotspotIds.length) {
-      return `<p class="task-note">先调查五处线索，再把四项迁徙叙事按时间先后排序。</p>`;
+      return `<p class="task-note">先调查五处线索，再把三项有年代锚点的迁徙叙事按时间先后排序。姓源传说与后世方志俗谚保留为宗族记忆，不参与年代排序。</p>`;
     }
-    const required = chapter.completion.required.slice(1);
+    const required = chapter.completion.required;
     return `<section class="task-section" aria-labelledby="sequence-title">
       <div class="task-heading"><h3 id="sequence-title">梅州迁徙时间线</h3><span>${this.state.order.length}/${required.length}</span></div>
-      <p>按时间先后点击。顺序错误会退回重排，不扣除已收档案。</p>
+      <p>只排列有时代锚点的三项。顺序错误会退回重排，不扣除已收档案。</p>
       <div class="sequence-list">${required.map((id) => {
         const index = this.state.order.indexOf(id);
         return `<button type="button" data-action="sequence" data-hotspot-id="${id}" class="${index >= 0 ? "placed" : ""}" ${index >= 0 ? "disabled" : ""}><span>${index >= 0 ? index + 1 : "·"}</span>${escapeHtml(getEvidence(getHotspot(id)?.evidenceId ?? "")?.title ?? id)}</button>`;
@@ -604,7 +618,7 @@ export class AppShell {
   }
 
   private renderRoutes(): string {
-    return `<section class="task-section" aria-labelledby="route-title"><h3 id="route-title">从松口选择第一站</h3><p>路线是时代通道的叙事连接，不代表某位真实人物已有完整船期记录。</p><div class="route-grid">${routes.map((route) => {
+    return `<section class="task-section" aria-labelledby="route-title"><h3 id="route-title">从松口选择第一站</h3><p>路线是时代通道示意，不是已复原的船线；具体口岸、轮船与船期须另证，也不代表某位真实人物走过同一条路径。</p><div class="route-grid">${routes.map((route) => {
       const id = route.id as RouteId;
       const chapter = getChapter(id)!;
       return `<button type="button" class="route-card ${this.state.completedRoutes.includes(id) ? "complete" : ""}" data-action="choose-route" data-route="${id}"><i data-lucide="${id === "malaysia" ? "pickaxe" : "landmark"}" aria-hidden="true"></i><strong>${chapter.title}</strong><span>${escapeHtml(chapter.prompt)}</span><small>${evidenceLabels[route.evidenceStatus]} · 来源 ${route.sourceIds.join("、")}${this.state.completedRoutes.includes(id) ? " · 已完成，可重游" : ""}</small></button>`;
@@ -614,14 +628,23 @@ export class AppShell {
   private renderOccupations(route: RouteId): string {
     const selected = this.state.choices[`occupation-${route}`];
     const chosen = occupations[route].find((item) => item.id === selected);
-    return `<section class="task-section" aria-labelledby="occupation-title"><h3 id="occupation-title">选择初到时的一份营生</h3><p>职业属于复合人物分支，不补写真实人物履历。</p><div class="occupation-grid">${occupations[route].map((occupation) => `<button type="button" data-action="choose-occupation" data-route="${route}" data-occupation-id="${occupation.id}" class="occupation-card ${selected === occupation.id ? "selected" : ""}" aria-pressed="${selected === occupation.id}"><strong>${escapeHtml(occupation.title)}</strong><span>${escapeHtml(occupation.description)}</span></button>`).join("")}</div>${chosen ? `<p class="task-note">${escapeHtml(chosen.outcome)}</p>` : ""}</section>`;
+    return `<section class="task-section" aria-labelledby="occupation-title"><h3 id="occupation-title">选择初到时的一份营生</h3><p>职业属于复合人物分支，不补写真实人物履历；选择会写入档案室年表和结局，但不会把结果归到任何真实姓名上。</p><div class="occupation-grid">${occupations[route].map((occupation) => `<button type="button" data-action="choose-occupation" data-route="${route}" data-occupation-id="${occupation.id}" class="occupation-card ${selected === occupation.id ? "selected" : ""}" aria-pressed="${selected === occupation.id}"><strong>${escapeHtml(occupation.title)}</strong><span>${escapeHtml(occupation.description)}</span></button>`).join("")}</div>${chosen ? `<p class="task-note">${escapeHtml(chosen.outcome)}</p>` : ""}</section>`;
   }
 
   private renderFinale(): void {
     const chapter = getChapter("finale")!;
     const selectedRoutes = [...new Set([...this.state.completedRoutes, ...(this.state.route ? [this.state.route] : [])])];
-    const routeNames = selectedRoutes.map((route) => route === "malaysia" ? "马来亚" : "澳大利亚").join("、") || "尚未选择路线";
-    this.element("#finale-content").innerHTML = `<article class="finale-card"><p class="eyebrow">${chapter.eyebrow}</p><h2>${chapter.title}</h2><p>${chapter.narration}</p><ol class="migration-timeline"><li><time>806—820</time><div><strong>唐末南迁</strong><span>族谱中的古云应南迁叙事。</span></div></li><li><time>10世纪</time><div><strong>古延绶入梅</strong><span>梅州古氏的开基记忆。</span></div></li><li><time>988</time><div><strong>古成之登进士</strong><span>宋初科举记录成为文化记忆。</span></div></li><li><time>近现代</time><div><strong>${routeNames}</strong><span>本次体验为复合人物路线，不是真实姓名者的完整履历。</span></div></li><li><time>现在</time><div><strong>把空白留在空白处</strong><span>以族谱、档案与口述史继续互证。</span></div></li></ol><p>本轮收集 ${this.state.evidence.length} 份证据。迁徙不是离开故乡的同义词，而是汇款、返乡、再入境与家庭选择构成的长线。</p><div class="button-row"><button class="secondary-button" type="button" data-action="return-map"><i data-lucide="map-pinned" aria-hidden="true"></i>回地图重游另一条路线</button><button class="text-button" type="button" data-action="restart"><i data-lucide="rotate-ccw" aria-hidden="true"></i>确认后重新开始</button></div></article>`;
+    const currentRoute = this.state.route ?? selectedRoutes.at(-1) ?? null;
+    const routeNames = currentRoute ? (currentRoute === "malaysia" ? "马来亚" : "澳大利亚") : "尚未选择路线";
+    const occupationSummary = currentRoute ? [currentRoute].map((route) => {
+      const selected = this.state.choices[`occupation-${route}`];
+      return occupations[route].find((item) => item.id === selected)?.title;
+    }).filter((title): title is string => Boolean(title)).join("、") || "尚未选择营生" : "尚未选择营生";
+    const comparisonRoutes = selectedRoutes.filter((route) => route !== currentRoute);
+    const comparisonText = comparisonRoutes.length > 0
+      ? `未并入本次个人年表的对照路线：${comparisonRoutes.map((route) => route === "malaysia" ? "马来亚" : "澳大利亚").join("、")}。`
+      : "尚未体验另一路线。";
+    this.element("#finale-content").innerHTML = `<article class="finale-card"><p class="eyebrow">${chapter.eyebrow}</p><h2>${chapter.title}</h2><p>${chapter.narration}</p><ol class="migration-timeline"><li><time>806—820</time><div><strong>古云应官任洪州</strong><span>族谱中的中唐活动节点；其后裔在唐末继续南迁。</span></div></li><li><time>10世纪</time><div><strong>古延绶入梅</strong><span>梅州古氏的开基记忆。</span></div></li><li><time>988</time><div><strong>古成之登进士</strong><span>宋初科举记录成为文化记忆。</span></div></li><li><time>近现代</time><div><strong>你的复合人物路线：${routeNames}</strong><span>营生：${occupationSummary}。这条年表只记录本次路线。</span></div></li><li><time>现在</time><div><strong>把空白留在空白处</strong><span>以族谱、档案与口述史继续互证。</span></div></li></ol><p>本次路线收集 ${getJourneyEvidenceIds(this.state).length} 份档案；档案室另附 2 份跨路线对照卡。${comparisonText}回看这张年表：哪些节点有直接材料，哪些仍属于宗族记忆或合理推断？</p><div class="button-row"><button class="secondary-button" type="button" data-action="return-map"><i data-lucide="map-pinned" aria-hidden="true"></i>回地图重游另一条路线</button><button class="text-button" type="button" data-action="restart"><i data-lucide="rotate-ccw" aria-hidden="true"></i>确认后重新开始</button></div></article>`;
   }
 
   private nodeProgress(nodeId: string): MapNodeProgress {
@@ -633,7 +656,7 @@ export class AppShell {
     const progress = this.state.chapters[chapter.id];
     switch (chapter.completion.type) {
       case "sequence":
-        return { current: progress.investigated.length + this.state.order.length, total: chapter.hotspotIds.length + chapter.completion.required.length - 1 };
+        return { current: progress.investigated.length + this.state.order.length, total: chapter.hotspotIds.length + chapter.completion.required.length };
       case "occupation":
         return { current: progress.investigated.length + (this.state.choices[`occupation-${chapter.id}`] ? 1 : 0), total: chapter.hotspotIds.length + 1 };
       case "classify":

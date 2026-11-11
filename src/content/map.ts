@@ -18,7 +18,7 @@ export const mapNodes: MapNodeDefinition[] = [
     period: "近现代",
     x: 36,
     y: 48,
-    previewText: "沿梅江、韩江理解常见出洋水路，再选择南洋或澳洲方向。",
+    previewText: "从地方史线索辨认可能的出洋方向，再选择南洋或澳洲分支；具体口岸与船期未详。",
     evidenceStatus: "时代通道；个体行程需另证",
   },
   {
@@ -29,7 +29,7 @@ export const mapNodes: MapNodeDefinition[] = [
     x: 48,
     y: 76,
     previewText: "阅读吉打、霹雳、芙蓉等地名录，理解锡矿、胶园与宗亲网络。",
-    evidenceStatus: "族谱直证目的地；个人职业未详",
+    evidenceStatus: "族谱明确记载迁往地点；今地名与历史地名已区分",
   },
   {
     id: "australia",
@@ -39,7 +39,7 @@ export const mapNodes: MapNodeDefinition[] = [
     x: 82,
     y: 80,
     previewText: "以三个迁澳姓名为锚点，阅读淘金、移民限制与唐人街历史。",
-    evidenceStatus: "族谱直证目的地；个人经历未详",
+    evidenceStatus: "族谱明确记载迁往澳大利亚；个人职业与经历未详",
   },
   {
     id: "archive",
@@ -48,7 +48,7 @@ export const mapNodes: MapNodeDefinition[] = [
     period: "现在",
     x: 62,
     y: 24,
-    previewText: "把族谱直证、时代背景与合理推断分开，核验故事中的证据边界。",
+    previewText: "把族谱/文献记载、时代背景与合理推断分开，核验故事中的证据边界。",
     evidenceStatus: "三级证据分类",
   },
   {

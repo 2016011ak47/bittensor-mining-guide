@@ -158,6 +158,11 @@
 .archive-room { display: grid; gap: 24px; }
 .archive-card-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .archive-card, .evidence-card, .archive-people, .route-review, .archive-sources, .archive-classification { padding: 18px; border: 1px solid var(--line); background: var(--paper-light); }
+.archive-card.reference-card { border-style: dashed; background: color-mix(in srgb, var(--paper-light) 84%, var(--bronze)); }
+.category-definitions { display: grid; gap: 6px; margin: 12px 0 16px; padding: 12px 14px; border-left: 3px solid var(--bronze); background: color-mix(in srgb, var(--paper) 78%, transparent); }
+.category-definitions p { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.65; }
+.verification-note { margin: 8px 0; padding: 7px 9px; color: var(--cinnabar-deep); background: color-mix(in srgb, var(--cinnabar) 8%, transparent); font-size: 12px; line-height: 1.55; }
+.classification-sources { color: var(--ink-soft); font-size: 12px; }
 .archive-card.correct { border-left: 4px solid var(--pine-light); }
 .archive-card.wrong { border-left: 4px solid var(--cinnabar); }
 .archive-card h4, .evidence-card h3 { margin: 5px 0; color: var(--pine); }
@@ -168,6 +173,7 @@
 .evidence-kind { display: inline-block; margin: 0; padding: 3px 8px; color: var(--paper-light); background: var(--sea); font-size: 12px; }
 .evidence-kind.source { background: var(--cinnabar); }
 .evidence-kind.inference { background: var(--bronze); }
+.evidence-kind.reference { color: var(--pine); background: color-mix(in srgb, var(--bronze) 18%, var(--paper)); }
 .source-entry { padding: 12px 0; border-top: 1px solid var(--line); }
 .source-entry h4, .source-entry p { margin: 4px 0; }
 .source-url { overflow-wrap: anywhere; color: var(--ink-soft); font-size: 12px; }

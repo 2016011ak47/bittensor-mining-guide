@@ -16,6 +16,7 @@ import type {
   StoryAction,
   StoryState,
 } from "../content";
+import { getJourneyEvidenceIds } from "../story/StoryEngine";
 
 export type ArchiveState = Pick<
   StoryState,
@@ -30,12 +31,18 @@ export interface ArchivePanelCallbacks<TContext = unknown> {
 }
 
 export const evidenceKindLabels: Readonly<Record<EvidenceKind, string>> = Object.freeze({
-  source: "族谱直证",
+  source: "族谱/文献记载",
   context: "时代背景",
   inference: "合理推断",
 });
 
 const evidenceKinds: readonly EvidenceKind[] = ["source", "context", "inference"];
+const evidenceRoute: Readonly<Record<string, RouteId>> = Object.freeze({
+  "perak-tin": "malaysia",
+  "tin-rubber-economy": "malaysia",
+  "gu-australia": "australia",
+  "gold-rush": "australia",
+});
 const routeNames: Readonly<Record<RouteId, string>> = Object.freeze({
   malaysia: "马来亚",
   australia: "澳大利亚",
@@ -181,6 +188,7 @@ function renderEvidence(evidenceId: string | null): string {
       <p class="evidence-kind ${item.kind}">${evidenceKindLabels[item.kind]}</p>
       <h3>${escapeHtml(item.title)}</h3>
       <p class="evidence-summary">${escapeHtml(item.summary)}</p>
+      ${item.verificationNote ? `<p class="verification-note">核实状态：${escapeHtml(item.verificationNote)}</p>` : ""}
       <p>${escapeHtml(item.detail)}</p>
       ${renderPersonNames(item)}
       <section aria-label="本档案来源">
@@ -227,28 +235,44 @@ function renderClassification(state: ArchiveState): string {
   return `
     <section class="archive-classification" aria-labelledby="archive-classification-title">
       <h3 id="archive-classification-title">六卡证据分类</h3>
-      <p aria-live="polite">已分类 ${correctCount}/${archiveEvidenceIds.length}</p>
+      <p>本路线已收集 ${getJourneyEvidenceIds(state).length} 份档案。为便于比较两条海外分支，另附 2 份对照档案；对照卡不是本次复合人物已经走过的经历。</p>
+      <p aria-live="polite">已正确判断 ${correctCount}/${archiveEvidenceIds.length}</p>
+      <div class="category-definitions">
+        <p><strong>族谱/文献记载：</strong>材料明确写下人物、地点或宗族叙述，不等于每一项细节都已独立核实。</p>
+        <p><strong>时代背景：</strong>说明制度、行业或社会环境，但不能证明某位古姓人物亲身经历。</p>
+        <p><strong>合理推断：</strong>由材料提供方向，仍缺少直接原件或个体档案。</p>
+      </div>
       <div class="archive-card-list">
-        ${archiveEvidenceIds.map((id) => renderClassificationCard(id, state)).join("")}
+        ${archiveEvidenceIds.map((id) => {
+          const referenceRoute = evidenceRoute[id];
+          const isReference = Boolean(
+            referenceRoute
+            && referenceRoute !== state.route
+            && !state.completedRoutes.includes(referenceRoute),
+          );
+          return renderClassificationCard(id, state, isReference);
+        }).join("")}
       </div>
     </section>
   `;
 }
 
-function renderClassificationCard(id: string, state: ArchiveState): string {
+function renderClassificationCard(id: string, state: ArchiveState, isReference: boolean): string {
   const item = getEvidence(id);
   if (!item) return "";
   const choice = state.categories[id];
   const correct = choice === expectedCategories[id];
   const result = choice
-    ? `<p class="category-result">当前判断：${evidenceKindLabels[choice]}。${correct ? "分类正确。" : "应归入其他证据层级，可以继续调整。"}</p>`
+    ? `<p class="category-result">当前判断：${evidenceKindLabels[choice]}。${correct ? "分类正确。" : "这张卡的判断不准确；错误不会扣分，可以调整。"}${item.classificationRationale ? ` 判断依据：${escapeHtml(item.classificationRationale)}` : ""}</p>`
     : "";
 
   return `
-    <article class="archive-card ${choice ? (correct ? "correct" : "wrong") : ""}" data-archive-card="${escapeHtml(id)}">
-      <p class="evidence-kind">${evidenceKindLabels[item.kind]}</p>
+    <article class="archive-card ${isReference ? "reference-card" : ""} ${choice ? (correct ? "correct" : "wrong") : ""}" data-archive-card="${escapeHtml(id)}">
+      ${isReference ? `<p class="evidence-kind reference">对照档案 · 本次路线未经过</p>` : ""}
       <h4>${escapeHtml(item.title)}</h4>
       <p>${escapeHtml(item.summary)}</p>
+      ${item.verificationNote ? `<p class="verification-note">核实状态：${escapeHtml(item.verificationNote)}</p>` : ""}
+      <p class="classification-sources">来源：${item.sourceIds.map(escapeHtml).join("、")}</p>
       <div class="category-grid" aria-label="选择 ${escapeHtml(item.title)} 的证据层级">
         ${evidenceKinds.map((category) => `
           <button
@@ -335,7 +359,7 @@ function renderTimeline(state: ArchiveState): string {
     <section class="migration-timeline" aria-labelledby="migration-timeline-title">
       <h3 id="migration-timeline-title">个人迁徙年表</h3>
       <ol>
-        <li><time>806—820</time><div><strong>唐末南迁</strong><span>古云应由河东平阳向江西、岭南迁徙的族谱叙事。</span></div></li>
+        <li><time>806—820</time><div><strong>古云应官任洪州</strong><span>族谱中的中唐活动节点；其后裔在唐末继续南迁。</span></div></li>
         <li><time>10世纪</time><div><strong>古延绶入梅</strong><span>梅州古氏把古延绶视为开基祖，族裔由此向外分房。</span></div></li>
         <li><time>988</time><div><strong>古成之登进士</strong><span>宋初科举记录成为梅州古氏的文化记忆。</span></div></li>
         <li><time>近现代</time><div><strong>${escapeHtml(routeSummary)}</strong><span>复合人物路线：${escapeHtml(occupationSummary)}。这些是课堂分支，不是真实人物履历。</span></div></li>

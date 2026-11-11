@@ -9,7 +9,7 @@ import {
   type StoryAction,
   type StoryState,
 } from "../content";
-import { createStoryState, getNodeStatus, reduceStory } from "./StoryEngine";
+import { createStoryState, getJourneyEvidenceIds, getNodeStatus, reduceStory } from "./StoryEngine";
 
 function dispatch(state: StoryState, ...actions: StoryAction[]): StoryState {
   return actions.reduce(reduceStory, state);
@@ -163,10 +163,10 @@ describe("ancestral timeline", () => {
       entered,
       ...getChapter("ancestral")!.hotspotIds.map((hotspotId): StoryAction => ({ type: "INVESTIGATE", hotspotId })),
     );
-    const started = dispatch(investigated, { type: "SEQUENCE", hotspotId: "origin-legend" });
-    const incorrect = dispatch(started, { type: "SEQUENCE", hotspotId: "yanshou-meizhou" });
+    const started = dispatch(investigated, { type: "SEQUENCE", hotspotId: "yunying-chain" });
+    const incorrect = dispatch(started, { type: "SEQUENCE", hotspotId: "chengzhi-jinshi" });
 
-    expect(started.order).toEqual(["origin-legend"]);
+    expect(started.order).toEqual(["yunying-chain"]);
     expect(started.chapters.ancestral.step).toBe(1);
     expect(incorrect.order).toEqual([]);
     expect(incorrect.chapters.ancestral).toMatchObject({ step: 0, complete: false });
@@ -174,19 +174,19 @@ describe("ancestral timeline", () => {
     expect(incorrect.evidence).toHaveLength(5);
   });
 
-  it("completes the chapter after investigation and the four-item sequence", () => {
+  it("completes the chapter after investigation and the three anchored sequence", () => {
     const entered = enteredState("ancestral");
     const state = dispatch(
       entered,
       ...getChapter("ancestral")!.hotspotIds.map((hotspotId): StoryAction => ({ type: "INVESTIGATE", hotspotId })),
-      ...["origin-legend", "yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"].map((hotspotId): StoryAction => ({
+      ...["yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"].map((hotspotId): StoryAction => ({
         type: "SEQUENCE",
         hotspotId,
       })),
     );
 
-    expect(state.order).toEqual(["origin-legend", "yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"]);
-    expect(state.chapters.ancestral).toMatchObject({ step: 4, complete: true });
+    expect(state.order).toEqual(["yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"]);
+    expect(state.chapters.ancestral).toMatchObject({ step: 3, complete: true });
   });
 });
 
@@ -242,9 +242,42 @@ describe("route replay", () => {
     expect(australia.chapters.malaysia.complete).toBe(true);
     expect(australia.chapters.australia.complete).toBe(true);
     expect(australia.evidence).toHaveLength(13);
-    expect(replayed.route).toBe("australia");
+    expect(replayed.route).toBe("malaysia");
     expect(replayed.completedRoutes).toEqual(["malaysia", "australia"]);
     expect(replayed.chapters.malaysia.investigated).toHaveLength(5);
+  });
+});
+
+describe("route-scoped evidence count", () => {
+  it("counts only ancestral, Songkou and the current overseas route", () => {
+    const state = createStoryState();
+    state.evidence = [
+      "meizhou-gazetteer",
+      "origin-legend",
+      "yunying-chain",
+      "yanshou-meizhou",
+      "chengzhi-jinshi",
+      "songkou-route",
+      "qiaopi-letter",
+      "passage-ticket",
+      "kedah-branch",
+      "perak-tin",
+      "seremban-war",
+      "tin-rubber-economy",
+      "clan-network",
+      "gu-australia",
+      "gold-rush",
+      "customs-file",
+      "little-bourke",
+      "transnational-life",
+    ];
+    state.route = "australia";
+
+    const scoped = getJourneyEvidenceIds(state);
+    expect(scoped).toHaveLength(13);
+    expect(scoped).toContain("gu-australia");
+    expect(scoped).not.toContain("perak-tin");
+    expect(scoped).not.toContain("tin-rubber-economy");
   });
 });
 

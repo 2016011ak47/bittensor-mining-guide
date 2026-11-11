@@ -208,7 +208,8 @@ async function classifyArchive() {
   }
   await evaluate(`(() => {
     const text = document.querySelector(".archive-classification")?.textContent ?? "";
-    if (!text.includes("已分类 6/6")) throw new Error("Archive classification incomplete: " + text);
+    if (!text.includes("已正确判断 6/6")) throw new Error("Archive classification incomplete: " + text);
+    if (!text.includes("另附 2 份对照档案")) throw new Error("Cross-route reference cards are not explained: " + text);
   })()`);
   await click('#archive-root [data-action="close-archive"]');
 }
@@ -265,7 +266,7 @@ try {
   await click('[data-action="start"]');
   await enterChapter("ancestral");
   await investigate(ancestralHotspots);
-  for (const hotspotId of ["origin-legend", "yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"]) {
+  for (const hotspotId of ["yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"]) {
     await click(`[data-action="sequence"][data-hotspot-id="${hotspotId}"]`);
   }
   await returnToMap();
@@ -298,7 +299,8 @@ try {
   const desktopLayout = await assertLayout(1440);
   await evaluate(`(() => {
     const text = document.querySelector(".finale-card")?.textContent ?? "";
-    if (!text.includes("马来亚、澳大利亚")) throw new Error("Finale does not include both routes");
+    if (!text.includes("你的复合人物路线：澳大利亚")) throw new Error("Finale does not show the current route");
+    if (!text.includes("未并入本次个人年表的对照路线：马来亚")) throw new Error("Finale does not separate the comparison route");
   })()`);
   scenarios.push({ name: activeScenario, layout: desktopLayout, screenshot: await screenshot("release-desktop-finale-1440x900.png") });
 
@@ -347,7 +349,8 @@ try {
   await enterChapter("dock");
   await evaluate(`(() => {
     const subtitle = document.querySelector("#subtitle");
-    if (!subtitle || subtitle.hidden || !subtitle.textContent.includes("梅江水面")) throw new Error("Complete subtitle missing after audio failure");
+    if (!subtitle || subtitle.hidden || !subtitle.textContent.includes("本章调查进度")) throw new Error("Task-progress subtitle missing after audio failure");
+    if (!document.querySelector("#scene-narration")?.textContent?.includes("梅江水面")) throw new Error("Narration text missing after audio failure");
   })()`);
   await openHotspot("songkou-route");
   scenarios.push({ name: activeScenario, layout: await assertLayout(1440), screenshot: await screenshot("release-audio-fallback.png") });

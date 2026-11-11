@@ -91,7 +91,7 @@ function makeMedia() {
   return {
     get settings() { return { ...settings }; },
     get subtitle() { return subtitle; },
-    status: { audioAvailable: true },
+    status: { audioAvailable: true, narrationActive: false },
     unlock: vi.fn(async () => undefined),
     setChapter: vi.fn((chapter: ChapterDefinition) => { subtitle = chapter.narration; }),
     setSettings: vi.fn((next: Partial<typeof settings>) => { settings = { ...settings, ...next }; }),
@@ -194,7 +194,7 @@ describe("AppShell coordination", () => {
     const fixture = setup();
     fixture.click("start");
     fixture.mapOptions().onEnter("dock");
-    expect(fixture.root.querySelector("#subtitle").textContent).toBe(getChapter("dock")!.narration);
+    expect(fixture.root.querySelector("#subtitle").textContent).toContain("本章调查进度 0/3");
 
     for (const hotspotId of ["songkou-route", "qiaopi-letter", "passage-ticket"]) {
       fixture.panoramaCallbacks().onHotspot(hotspotId);
@@ -202,11 +202,26 @@ describe("AppShell coordination", () => {
     fixture.click("choose-route", { route: "malaysia" });
     expect(fixture.root.querySelector("#scene-title").textContent).toBe(getChapter("malaysia")!.title);
     expect(fixture.root.querySelector("#scene-narration").textContent).toBe(getChapter("malaysia")!.narration);
-    expect(fixture.root.querySelector("#subtitle").textContent).toBe(getChapter("malaysia")!.narration);
+    expect(fixture.root.querySelector("#subtitle").textContent).toContain("本章调查进度 0/5");
 
     fixture.click("return-map");
     fixture.mapOptions().onEnter("dock");
+    expect(fixture.root.querySelector("#subtitle").textContent).toContain("本章调查进度");
+  });
+
+  it("shows narration subtitles only while narration is actively playing", () => {
+    const fixture = setup();
+    fixture.click("start");
+    fixture.mapOptions().onEnter("dock");
+
+    fixture.media.setSettings({ narrationEnabled: true });
+    fixture.media.status.narrationActive = true;
+    (fixture.shell as unknown as { syncMediaControls: () => void }).syncMediaControls();
     expect(fixture.root.querySelector("#subtitle").textContent).toBe(getChapter("dock")!.narration);
+
+    fixture.media.status.narrationActive = false;
+    (fixture.shell as unknown as { syncMediaControls: () => void }).syncMediaControls();
+    expect(fixture.root.querySelector("#subtitle").textContent).toContain("本章调查进度 0/3");
   });
 
   it("restores focus to the newly rendered hotspot after evidence closes", () => {

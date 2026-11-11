@@ -24,7 +24,7 @@ function isRoute(chapterId: ChapterId): chapterId is RouteId {
 }
 
 function sequenceIds(chapter: ChapterDefinition): readonly string[] {
-  return chapter.completion.required.slice(1);
+  return chapter.completion.required;
 }
 
 function chapterStep(state: StoryState, chapter: ChapterDefinition): number {
@@ -49,7 +49,8 @@ function chapterComplete(state: StoryState, chapter: ChapterDefinition): boolean
       return investigated;
     case "sequence": {
       const required = sequenceIds(chapter);
-      return investigated && state.order.length === required.length && required.every((id, index) => state.order[index] === id);
+      const allHotspotsInvestigated = chapter.hotspotIds.every((id) => progress.investigated.includes(id));
+      return allHotspotsInvestigated && state.order.length === required.length && required.every((id, index) => state.order[index] === id);
     }
     case "route":
       return investigated && state.route !== null;
@@ -139,6 +140,8 @@ export function reduceStory(state: StoryState, action: StoryAction): StoryState 
         view: chapter.id === "finale" ? "finale" as const : "scene" as const,
         currentChapter: chapter.id,
         selectedNode: chapter.mapNodeId,
+        route: isRoute(chapter.id) ? chapter.id : state.route,
+        choices: isRoute(chapter.id) ? { ...state.choices, route: chapter.id } : state.choices,
       };
       return chapter.completion.type === "read" ? refreshChapter(entered, chapter.id) : entered;
     }
@@ -244,4 +247,18 @@ export function getNodeStatus(state: StoryState, nodeId: string): NodeStatus {
   if (state.chapters[node.chapterId].complete) return "complete";
   if (state.currentChapter === node.chapterId || state.selectedNode === node.id) return "current";
   return "available";
+}
+
+export function getJourneyEvidenceIds(state: Pick<StoryState, "evidence" | "route">): string[] {
+  const chapterIds: ChapterId[] = ["ancestral", "dock"];
+  if (state.route) chapterIds.push(state.route);
+  const allowed = new Set<string>();
+  for (const chapterId of chapterIds) {
+    const chapter = getChapter(chapterId);
+    for (const hotspotId of chapter?.hotspotIds ?? []) {
+      const evidenceId = getHotspot(hotspotId)?.evidenceId;
+      if (evidenceId) allowed.add(evidenceId);
+    }
+  }
+  return state.evidence.filter((evidenceId) => allowed.has(evidenceId));
 }

@@ -128,14 +128,14 @@ describe("ArchivePanel evidence and sources", () => {
     panel.openEvidence("yunying-chain", { chapter: "ancestral" });
     const html = archiveHtml(panel);
 
-    expect(html).toContain("古云应与唐末南迁");
-    expect(html).toContain("族谱直证");
+    expect(html).toContain("古云应与中唐至唐末南迁链");
+    expect(html).toContain("族谱/文献记载");
     expect(html).toContain("古云应");
     expect(html).toContain("S1");
     expect(html).toContain("S2");
     expect(html).toContain("客家姓氏故事·古：遍布全球20多个国家，超七成古姓人根在梅州");
     expect(html).toContain("广东省梅县区、梅江区古氏概况");
-    expect(html).not.toContain("古其涌与“大霹雳开锡湖”");
+    expect(html).not.toContain("古其涌迁地与大霹雳锡湖");
     expect(html).not.toContain("S3");
   });
 
@@ -144,7 +144,7 @@ describe("ArchivePanel evidence and sources", () => {
     panel.openArchive(emptyState(), undefined);
     const html = archiveHtml(panel);
 
-    for (const label of ["族谱直证", "时代背景", "合理推断"]) expect(html).toContain(label);
+    for (const label of ["族谱/文献记载", "时代背景", "合理推断"]) expect(html).toContain(label);
     for (const source of sources) {
       for (const value of Object.values(source)) expect(html).toContain(value);
     }
@@ -177,6 +177,22 @@ describe("ArchivePanel evidence and sources", () => {
 });
 
 describe("ArchivePanel classification and review", () => {
+  it("marks only the unselected route cards as cross-route references", () => {
+    const { panel } = setup();
+    const state = emptyState();
+    state.route = "malaysia";
+    state.completedRoutes = ["malaysia"];
+    panel.openArchive(state, undefined);
+    const html = archiveHtml(panel);
+
+    expect(html).toContain("另附 2 份对照档案");
+    expect(html.match(/对照档案 · 本次路线未经过/g)).toHaveLength(2);
+    expect(html).toContain('data-archive-card="gu-australia"');
+    expect(html).toContain('data-archive-card="gold-rush"');
+    expect(html).not.toContain('class="archive-card reference-card " data-archive-card="perak-tin"');
+    expect(html).not.toContain('class="archive-card reference-card " data-archive-card="tin-rubber-economy"');
+  });
+
   it("renders six cards and emits CATEGORIZE without mutating caller state", () => {
     const { panel, onAction } = setup();
     const state = emptyState();
@@ -204,11 +220,11 @@ describe("ArchivePanel classification and review", () => {
     panel.openArchive(state, undefined);
     const html = archiveHtml(panel);
 
-    expect(html).toContain("当前判断：族谱直证");
+    expect(html).toContain("当前判断：族谱/文献记载");
     expect(html).toContain("分类正确");
     expect(html).toContain("当前判断：合理推断");
-    expect(html).toContain("应归入其他证据层级");
-    expect(html).toContain("已分类 1/6");
+    expect(html).toContain("这张卡的判断不准确");
+    expect(html).toContain("已正确判断 1/6");
   });
 
   it("reviews completed routes and builds the personal migration timeline without inventing real biographies", () => {

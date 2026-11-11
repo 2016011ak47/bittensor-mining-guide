@@ -70,6 +70,8 @@ export interface EvidenceDefinition {
   summary: string;
   detail: string;
   kind: EvidenceKind;
+  verificationNote?: string;
+  classificationRationale?: string;
   sourceIds: string[];
   personNames: string[];
 }

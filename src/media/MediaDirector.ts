@@ -4,7 +4,7 @@ import type { MediaDirectorOptions, MediaSettings, MediaStatus } from "./types";
 
 export const DEFAULT_MEDIA_SETTINGS: Readonly<MediaSettings> = Object.freeze({
   bgmEnabled: true,
-  narrationEnabled: true,
+  narrationEnabled: false,
   muted: false,
   subtitles: true,
   bgmVolume: 0.6,
@@ -19,6 +19,7 @@ const FADE_STEPS = 4;
 export class MediaDirector {
   private readonly bgm: HTMLAudioElement | null;
   private readonly narration: HTMLAudioElement | null;
+  private readonly onStatusChange?: (status: Readonly<MediaStatus>) => void;
   private settingsState: MediaSettings;
   private statusState: MediaStatus;
   private subtitleText = "";
@@ -46,7 +47,11 @@ export class MediaDirector {
     }
     this.bgm = bgm;
     this.narration = narration;
-    this.statusState = { audioAvailable: Boolean(bgm && narration) };
+    this.onStatusChange = options.onStatusChange;
+    this.statusState = {
+      audioAvailable: Boolean(bgm && narration),
+      narrationActive: false,
+    };
 
     if (this.bgm) {
       this.bgm.src = options.bgmSrc ?? sampleBgmSrc;
@@ -76,7 +81,7 @@ export class MediaDirector {
   async unlock(): Promise<void> {
     if (this.disposed) return;
     this.unlocked = true;
-    this.statusState = { audioAvailable: Boolean(this.bgm && this.narration) };
+    this.updateStatus({ audioAvailable: Boolean(this.bgm && this.narration) });
     await this.startBgm();
     if (this.narrationRequested && this.currentNarrationAsset && this.settingsState.narrationEnabled) {
       await this.startNarration(this.narrationGeneration);
@@ -115,7 +120,7 @@ export class MediaDirector {
     if (this.disposed) return;
     this.haltNarration();
     this.currentNarrationAsset = asset;
-    this.subtitleText = subtitle;
+    this.subtitleText = asset ? subtitle : "";
     this.narrationRequested = Boolean(asset) && this.settingsState.narrationEnabled;
     if (!asset || !this.settingsState.narrationEnabled || !this.unlocked) return;
     await this.startNarration(this.narrationGeneration);
@@ -146,7 +151,7 @@ export class MediaDirector {
     try {
       await this.bgm.play();
     } catch {
-      if (!this.disposed) this.statusState = { audioAvailable: false };
+      if (!this.disposed) this.updateStatus({ audioAvailable: false });
     }
   }
 
@@ -168,11 +173,13 @@ export class MediaDirector {
     this.applyVolumes();
     try {
       await this.narration.play();
+      if (generation !== this.narrationGeneration || this.disposed) return;
+      this.updateStatus({ narrationActive: true });
     } catch {
       if (generation !== this.narrationGeneration || this.disposed) return;
       this.narrationRequested = false;
       this.narrationDucking = false;
-      this.statusState = { audioAvailable: false };
+      this.updateStatus({ audioAvailable: false, narrationActive: false });
       this.applyVolumes();
     }
   }
@@ -190,6 +197,7 @@ export class MediaDirector {
       }
     }
     this.applyVolumes();
+    this.updateStatus({ narrationActive: false });
   }
 
   private transitionBgm(): void {
@@ -229,15 +237,21 @@ export class MediaDirector {
     this.narrationRequested = false;
     this.narrationDucking = false;
     this.applyVolumes();
+    this.updateStatus({ narrationActive: false });
   };
 
   private readonly onNarrationError = (): void => {
     if (this.disposed) return;
     this.narrationRequested = false;
     this.narrationDucking = false;
-    this.statusState = { audioAvailable: false };
+    this.updateStatus({ audioAvailable: false, narrationActive: false });
     this.applyVolumes();
   };
+
+  private updateStatus(patch: Partial<MediaStatus>): void {
+    this.statusState = { ...this.statusState, ...patch };
+    this.onStatusChange?.({ ...this.statusState });
+  }
 }
 
 function normalizeSettings(settings: MediaSettings): MediaSettings {
