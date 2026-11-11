@@ -84,6 +84,11 @@ export const routes: RouteDefinition[] = [
 
 export const sampleAssets: AssetRef[] = [
   {
+    src: "assets/panoramas/ancestral-hall.png",
+    kind: "image",
+    provenanceId: "sample-assets",
+  },
+  {
     src: "assets/panoramas/songkou-sample.jpg",
     kind: "image",
     provenanceId: "sample-assets",

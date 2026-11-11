@@ -130,9 +130,10 @@ const evidenceSnapshot = [
   {
     "id": "yanshou-meizhou",
     "title": "古延绶留居梅州",
-    "summary": "曾任信安县令的古延绶在梅州开枝散叶，被尊为梅州古氏开基祖。",
-    "detail": "古小彬整理的谱系称，古延绶致仕后游梅州，见山水秀丽、人物淳雅而留居。报道与族谱材料对“开基祖”身份表述一致，但具体生活细节仍属于宗族记忆。",
+    "summary": "据族谱载，古延绶生于后唐长兴元年（930），曾任信安县令，后在梅州开基。",
+    "detail": "古小彬整理的谱系称，古延绶生于后唐长兴元年（930），活动于五代至宋初；致仕后游梅州，见山水秀丽、人物淳雅而留居。年代、官职与生活细节均来自族谱和转述材料，属于宗族记忆，具体经历仍可继续互证。",
     "kind": "source",
+    "verificationNote": "生年与入梅叙事有族谱记载，但不等同于已由独立档案逐项核实。",
     "sourceIds": [
       "S1",
       "S2"
@@ -541,7 +542,9 @@ describe("content integrity", () => {
       id, eyebrow, title, period, narration, prompt, mapNodeId, hotspotIds,
     }))).toEqual(chapterSnapshot);
     for (const chapter of chapters) {
-      expect(chapter.panoramaAsset).toBe("assets/panoramas/songkou-sample.jpg");
+      expect(chapter.panoramaAsset).toBe(chapter.id === "ancestral"
+        ? "assets/panoramas/ancestral-hall.png"
+        : "assets/panoramas/songkou-sample.jpg");
       expect(chapter.previewAsset).toBe("assets/illustrations/songkou-preview.svg");
       expect(chapter.narrationAsset).toBeUndefined();
       expect(mapNodes.map((node) => node.id)).toContain(chapter.mapNodeId);
@@ -569,11 +572,12 @@ describe("content integrity", () => {
 
   it("references only the single local sample asset set", () => {
     expect(sampleAssets).toEqual([
+      { src: "assets/panoramas/ancestral-hall.png", kind: "image", provenanceId: "sample-assets" },
       { src: "assets/panoramas/songkou-sample.jpg", kind: "image", provenanceId: "sample-assets" },
       { src: "assets/illustrations/songkou-preview.svg", kind: "image", provenanceId: "sample-assets" },
       { src: "assets/audio/bgm/songkou-sample.mp3", kind: "audio", provenanceId: "sample-assets" },
     ]);
-    expect(new Set(chapters.map((chapter) => chapter.panoramaAsset)).size).toBe(1);
+    expect(new Set(chapters.map((chapter) => chapter.panoramaAsset)).size).toBe(2);
     expect(sampleAssets.every((asset) => !asset.src.startsWith("http"))).toBe(true);
   });
 });

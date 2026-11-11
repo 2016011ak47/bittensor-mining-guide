@@ -31,7 +31,7 @@ export interface ArchivePanelCallbacks<TContext = unknown> {
 }
 
 export const evidenceKindLabels: Readonly<Record<EvidenceKind, string>> = Object.freeze({
-  source: "族谱/文献记载",
+  source: "文献记载·宗族记忆",
   context: "时代背景",
   inference: "合理推断",
 });
@@ -93,6 +93,7 @@ export class ArchivePanel<TContext = unknown> {
 
   openEvidence(evidenceId: string | null | undefined, context: TContext): void {
     this.mode = "evidence";
+    this.element.dataset.mode = this.mode;
     this.evidenceId = evidenceId ?? null;
     this.state = null;
     this.open(context);
@@ -100,6 +101,7 @@ export class ArchivePanel<TContext = unknown> {
 
   openArchive(state: ArchiveState, context: TContext): void {
     this.mode = "archive";
+    this.element.dataset.mode = this.mode;
     this.state = state;
     this.evidenceId = null;
     this.open(context);
@@ -136,7 +138,7 @@ export class ArchivePanel<TContext = unknown> {
 
   private render(): void {
     if (this.mode === "evidence") {
-      this.content.innerHTML = renderEvidence(this.evidenceId);
+      this.content.innerHTML = renderEvidence(this.evidenceId, this.context);
       return;
     }
     this.content.innerHTML = renderArchive(this.state ?? {
@@ -172,7 +174,12 @@ export class ArchivePanel<TContext = unknown> {
   };
 }
 
-function renderEvidence(evidenceId: string | null): string {
+interface EvidenceContextHints {
+  hotspotProgress?: { current: number; total: number };
+  nextStep?: string;
+}
+
+function renderEvidence(evidenceId: string | null, context: unknown): string {
   const item = evidenceId ? getEvidence(evidenceId) : undefined;
   if (!item) {
     return `
@@ -183,20 +190,78 @@ function renderEvidence(evidenceId: string | null): string {
     `;
   }
 
+  const hints = (context ?? {}) as EvidenceContextHints;
+  const progress = hints.hotspotProgress?.total
+    ? `<p class="evidence-progress">调查进度 ${hints.hotspotProgress.current}/${hints.hotspotProgress.total}</p>`
+    : "";
+  const nextStep = hints.nextStep
+    ? `<p class="evidence-next-step"><strong>下一步</strong>${escapeHtml(hints.nextStep)}</p>`
+    : "";
+  const cannotProve = item.verificationNote
+    ?? item.classificationRationale
+    ?? defaultBoundary(item.kind);
+  const sourceIds = item.sourceIds.length > 0 ? item.sourceIds.join("、") : "无直接来源";
+
   return `
     <article class="evidence-card" data-evidence-id="${escapeHtml(item.id)}">
-      <p class="evidence-kind ${item.kind}">${evidenceKindLabels[item.kind]}</p>
+      <div class="evidence-card-topline">
+        <p class="evidence-kind ${item.kind}">${evidenceKindLabels[item.kind]}</p>
+        <p>新线索 · 已收入档案</p>
+      </div>
       <h3>${escapeHtml(item.title)}</h3>
+      <p class="evidence-discovery-label">你发现了什么</p>
       <p class="evidence-summary">${escapeHtml(item.summary)}</p>
-      ${item.verificationNote ? `<p class="verification-note">核实状态：${escapeHtml(item.verificationNote)}</p>` : ""}
-      <p>${escapeHtml(item.detail)}</p>
-      ${renderPersonNames(item)}
-      <section aria-label="本档案来源">
-        <h4>来源</h4>
-        ${renderSources(item.sourceIds)}
-      </section>
+      <div class="evidence-boundary-grid">
+        <section class="evidence-proves">
+          <h4>它能说明</h4>
+          <p>${escapeHtml(canUseDescription(item.kind))}</p>
+        </section>
+        <section class="evidence-caution">
+          <h4>别急着下结论</h4>
+          <p>${escapeHtml(cannotProve)}</p>
+        </section>
+      </div>
+      <div class="evidence-continue">
+        ${progress}
+        ${nextStep}
+        <button class="primary-button" type="button" data-action="close-archive">返回场景继续调查</button>
+      </div>
+      <details class="evidence-research">
+        <summary>查看考证依据与来源 · ${escapeHtml(sourceIds)}</summary>
+        <div class="evidence-research-body">
+          <p>${escapeHtml(item.detail)}</p>
+          ${item.classificationRationale ? `<p><strong>为什么这样分类：</strong>${escapeHtml(item.classificationRationale)}</p>` : ""}
+          ${renderPersonNames(item)}
+          <section aria-label="本档案来源">
+            <h4>来源记录</h4>
+            ${renderSources(item.sourceIds)}
+          </section>
+        </div>
+      </details>
     </article>
   `;
+}
+
+function canUseDescription(kind: EvidenceKind): string {
+  switch (kind) {
+    case "source":
+      return "这条叙述确实被族谱或文献记录下来，可以作为相关人物、地点或宗族记忆的文本依据。";
+    case "context":
+      return "它能还原当时的社会环境，帮助我们判断哪些经历在时代上是可能的。";
+    case "inference":
+      return "它能提供调查方向，但还不是已经复原的个体事实。";
+  }
+}
+
+function defaultBoundary(kind: EvidenceKind): string {
+  switch (kind) {
+    case "source":
+      return "被记录下来不等于每个细节都已独立核实。";
+    case "context":
+      return "它不能自动证明某位古姓人物亲历了同样的事情。";
+    case "inference":
+      return "目前还缺少直接原件或个体档案，不能当作既定事实。";
+  }
 }
 
 function renderPersonNames(item: EvidenceDefinition): string {
@@ -238,7 +303,7 @@ function renderClassification(state: ArchiveState): string {
       <p>本路线已收集 ${getJourneyEvidenceIds(state).length} 份档案。为便于比较两条海外分支，另附 2 份对照档案；对照卡不是本次复合人物已经走过的经历。</p>
       <p aria-live="polite">已正确判断 ${correctCount}/${archiveEvidenceIds.length}</p>
       <div class="category-definitions">
-        <p><strong>族谱/文献记载：</strong>材料明确写下人物、地点或宗族叙述，不等于每一项细节都已独立核实。</p>
+        <p><strong>文献记载·宗族记忆：</strong>材料明确写下人物、地点或宗族叙述，不等于每一项细节都已独立核实。</p>
         <p><strong>时代背景：</strong>说明制度、行业或社会环境，但不能证明某位古姓人物亲身经历。</p>
         <p><strong>合理推断：</strong>由材料提供方向，仍缺少直接原件或个体档案。</p>
       </div>
@@ -360,7 +425,7 @@ function renderTimeline(state: ArchiveState): string {
       <h3 id="migration-timeline-title">个人迁徙年表</h3>
       <ol>
         <li><time>806—820</time><div><strong>古云应官任洪州</strong><span>族谱中的中唐活动节点；其后裔在唐末继续南迁。</span></div></li>
-        <li><time>10世纪</time><div><strong>古延绶入梅</strong><span>梅州古氏把古延绶视为开基祖，族裔由此向外分房。</span></div></li>
+        <li><time>930—宋初</time><div><strong>古延绶入梅</strong><span>据族谱载，古延绶生于930年，后来被尊为梅州古氏开基祖。</span></div></li>
         <li><time>988</time><div><strong>古成之登进士</strong><span>宋初科举记录成为梅州古氏的文化记忆。</span></div></li>
         <li><time>近现代</time><div><strong>${escapeHtml(routeSummary)}</strong><span>复合人物路线：${escapeHtml(occupationSummary)}。这些是课堂分支，不是真实人物履历。</span></div></li>
         <li><time>现在</time><div><strong>把空白留在空白处</strong><span>本次体验是复合叙事；真实姓名仍需族谱、档案与口述史互证。</span></div></li>

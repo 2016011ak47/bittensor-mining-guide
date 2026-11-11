@@ -129,7 +129,7 @@ describe("ArchivePanel evidence and sources", () => {
     const html = archiveHtml(panel);
 
     expect(html).toContain("古云应与中唐至唐末南迁链");
-    expect(html).toContain("族谱/文献记载");
+    expect(html).toContain("文献记载·宗族记忆");
     expect(html).toContain("古云应");
     expect(html).toContain("S1");
     expect(html).toContain("S2");
@@ -139,12 +139,32 @@ describe("ArchivePanel evidence and sources", () => {
     expect(html).not.toContain("S3");
   });
 
+  it("puts the student-facing discovery, boundary and next action before folded research details", () => {
+    const { panel } = setup();
+    panel.openEvidence("meizhou-gazetteer", {
+      chapter: "ancestral",
+      hotspotProgress: { current: 1, total: 5 },
+      nextStep: "返回场景，继续寻找下一处线索。",
+    });
+    const html = archiveHtml(panel);
+    const detailsIndex = html.indexOf('<details class="evidence-research">');
+
+    expect(html).toContain("你发现了什么");
+    expect(html).toContain("它能说明");
+    expect(html).toContain("别急着下结论");
+    expect(html).toContain("调查进度 1/5");
+    expect(html).toContain("返回场景继续调查");
+    expect(detailsIndex).toBeGreaterThan(html.indexOf("返回场景继续调查"));
+    expect(html.slice(detailsIndex)).toContain("南方+报道转引清光绪");
+    expect(html.slice(detailsIndex)).toContain("http://static.nfapp.southcn.com");
+  });
+
   it("keeps all three labels and every S1-S7 field as non-link text in the archive room", () => {
     const { panel } = setup();
     panel.openArchive(emptyState(), undefined);
     const html = archiveHtml(panel);
 
-    for (const label of ["族谱/文献记载", "时代背景", "合理推断"]) expect(html).toContain(label);
+    for (const label of ["文献记载·宗族记忆", "时代背景", "合理推断"]) expect(html).toContain(label);
     for (const source of sources) {
       for (const value of Object.values(source)) expect(html).toContain(value);
     }
@@ -220,7 +240,7 @@ describe("ArchivePanel classification and review", () => {
     panel.openArchive(state, undefined);
     const html = archiveHtml(panel);
 
-    expect(html).toContain("当前判断：族谱/文献记载");
+    expect(html).toContain("当前判断：文献记载·宗族记忆");
     expect(html).toContain("分类正确");
     expect(html).toContain("当前判断：合理推断");
     expect(html).toContain("这张卡的判断不准确");

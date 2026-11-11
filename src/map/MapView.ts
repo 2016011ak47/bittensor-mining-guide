@@ -60,7 +60,7 @@ const STATUS_LABELS: Record<MapNodeStatus, string> = {
 };
 
 const EVIDENCE_LABELS: Record<EvidenceKind, string> = {
-  source: "族谱/文献记载",
+  source: "文献记载·宗族记忆",
   context: "时代背景",
   inference: "合理推断",
 };

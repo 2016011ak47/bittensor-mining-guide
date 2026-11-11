@@ -2,6 +2,7 @@ import { archiveEvidenceIds } from "./evidence";
 import type { ChapterDefinition, OccupationDefinition, RouteId } from "./types";
 
 const panoramaAsset = "assets/panoramas/songkou-sample.jpg";
+const ancestralPanoramaAsset = "assets/panoramas/ancestral-hall.png";
 const previewAsset = "assets/illustrations/songkou-preview.svg";
 
 export const chapters: ChapterDefinition[] = [
@@ -13,9 +14,9 @@ export const chapters: ChapterDefinition[] = [
     narration: "香火照亮族谱的边角。姓源传说、后世方志记忆与中唐以后的南迁叙事彼此相接。你要先辨认：哪些只能作为宗族记忆，哪些拥有可用于排序的时间锚点。",
     prompt: "调查宗祠中的五处线索，再把三项有年代锚点的迁徙叙事排序。",
     mapNodeId: "ancestral",
-    panoramaAsset,
+    panoramaAsset: ancestralPanoramaAsset,
     previewAsset,
-    initialView: { yaw: -45, pitch: 0, hfov: 90 },
+    initialView: { yaw: 0, pitch: 0, hfov: 96 },
     hotspotIds: ["meizhou-gazetteer", "origin-legend", "yunying-chain", "yanshou-meizhou", "chengzhi-jinshi"],
     completion: {
       type: "sequence",

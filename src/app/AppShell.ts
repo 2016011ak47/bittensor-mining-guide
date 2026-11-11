@@ -21,6 +21,7 @@ import {
   VolumeX,
   createIcons,
 } from "lucide";
+import ancestralPanoramaUrl from "../../assets/panoramas/ancestral-hall.png?url";
 import samplePanoramaUrl from "../../assets/panoramas/songkou-sample.jpg?url";
 import samplePreviewUrl from "../../assets/illustrations/songkou-preview.svg?url";
 import { ArchivePanel } from "../archive/ArchivePanel";
@@ -83,7 +84,7 @@ const hotspotIcons: Record<HotspotDefinition["icon"], string> = {
 };
 
 const evidenceLabels: Record<EvidenceKind, string> = {
-  source: "族谱/文献记载",
+  source: "文献记载·宗族记忆",
   context: "时代背景",
   inference: "合理推断",
 };
@@ -92,6 +93,8 @@ interface ArchiveContext {
   chapterId: ChapterId | null;
   hotspotId?: string;
   archiveTrigger?: "global" | "scene";
+  hotspotProgress?: { current: number; total: number };
+  nextStep?: string;
 }
 
 export interface AppShellOptions {
@@ -372,7 +375,11 @@ export class AppShell {
       const savedView = this.state.chapters[chapter.id].view;
       const sceneChapter = {
         ...chapter,
-        panoramaAsset: chapter.panoramaAsset === "assets/panoramas/songkou-sample.jpg" ? samplePanoramaUrl : chapter.panoramaAsset,
+        panoramaAsset: chapter.panoramaAsset === "assets/panoramas/ancestral-hall.png"
+          ? ancestralPanoramaUrl
+          : chapter.panoramaAsset === "assets/panoramas/songkou-sample.jpg"
+            ? samplePanoramaUrl
+            : chapter.panoramaAsset,
         previewAsset: chapter.previewAsset === "assets/illustrations/songkou-preview.svg" ? samplePreviewUrl : chapter.previewAsset,
       };
       void this.panorama.setScene(sceneChapter, [...getChapterHotspots(chapter.id)], savedView).catch(() => {
@@ -387,7 +394,17 @@ export class AppShell {
     if (!hotspot || this.state.view !== "scene" || hotspot.chapterId !== this.state.currentChapter) return;
     this.saveCurrentView();
     this.dispatch({ type: "INVESTIGATE", hotspotId });
-    this.archive.openEvidence(hotspot.evidenceId, { chapterId: this.state.currentChapter, hotspotId });
+    const chapter = this.state.currentChapter ? getChapter(this.state.currentChapter) : undefined;
+    const investigated = chapter ? this.state.chapters[chapter.id].investigated.length : 0;
+    const hotspotTotal = chapter?.hotspotIds.length ?? 0;
+    this.archive.openEvidence(hotspot.evidenceId, {
+      chapterId: this.state.currentChapter,
+      hotspotId,
+      hotspotProgress: { current: investigated, total: hotspotTotal },
+      nextStep: investigated < hotspotTotal
+        ? "返回场景，继续寻找下一处线索。"
+        : "热点已收齐；返回场景完成本章的排序或路线任务。",
+    });
     this.syncArchiveMode();
   }
 
@@ -558,7 +575,15 @@ export class AppShell {
     this.element("#scene-narration").textContent = chapter.narration;
     this.element("#scene-prompt").textContent = chapter.prompt;
     const progress = this.chapterProgress(chapter);
-    this.element("#scene-progress").textContent = `${progress.current}/${progress.total}`;
+    const investigated = this.state.chapters[chapter.id].investigated.length;
+    const hotspotTotal = chapter.hotspotIds.length;
+    this.element("#scene-progress-label").textContent = hotspotTotal > 0 ? "热点调查" : "证据分类";
+    this.element("#scene-progress").textContent = hotspotTotal > 0
+      ? `${investigated}/${hotspotTotal}`
+      : `${progress.current}/${progress.total}`;
+    this.element("#scene-extra-progress").textContent = chapter.completion.type === "sequence"
+      ? ` · 年代排序 ${this.state.order.length}/${chapter.completion.required.length}`
+      : "";
     this.element("#scene-task").innerHTML = this.renderTask(chapter);
   }
 
@@ -568,7 +593,7 @@ export class AppShell {
     const hotspotBlock = hotspots.length > 0 ? `
       <section class="task-section" aria-labelledby="hotspot-list-title">
         <div class="task-heading"><h3 id="hotspot-list-title">史料热点</h3><span>${progress.investigated.length}/${hotspots.length}</span></div>
-        <p>拖动全景寻找发光标记，或用等价清单打开档案。</p>
+          <p>拖动全景寻找发光标记，或用等价清单打开档案。${chapter.id === "ancestral" ? "清单按场景位置排列，不代表时间顺序。" : ""}</p>
         <div class="scene-hotspot-list">
           ${hotspots.map((hotspot) => {
             const investigated = progress.investigated.includes(hotspot.id);
@@ -644,7 +669,7 @@ export class AppShell {
     const comparisonText = comparisonRoutes.length > 0
       ? `未并入本次个人年表的对照路线：${comparisonRoutes.map((route) => route === "malaysia" ? "马来亚" : "澳大利亚").join("、")}。`
       : "尚未体验另一路线。";
-    this.element("#finale-content").innerHTML = `<article class="finale-card"><p class="eyebrow">${chapter.eyebrow}</p><h2>${chapter.title}</h2><p>${chapter.narration}</p><ol class="migration-timeline"><li><time>806—820</time><div><strong>古云应官任洪州</strong><span>族谱中的中唐活动节点；其后裔在唐末继续南迁。</span></div></li><li><time>10世纪</time><div><strong>古延绶入梅</strong><span>梅州古氏的开基记忆。</span></div></li><li><time>988</time><div><strong>古成之登进士</strong><span>宋初科举记录成为文化记忆。</span></div></li><li><time>近现代</time><div><strong>你的复合人物路线：${routeNames}</strong><span>营生：${occupationSummary}。这条年表只记录本次路线。</span></div></li><li><time>现在</time><div><strong>把空白留在空白处</strong><span>以族谱、档案与口述史继续互证。</span></div></li></ol><p>本次路线收集 ${getJourneyEvidenceIds(this.state).length} 份档案；档案室另附 2 份跨路线对照卡。${comparisonText}回看这张年表：哪些节点有直接材料，哪些仍属于宗族记忆或合理推断？</p><div class="button-row"><button class="secondary-button" type="button" data-action="return-map"><i data-lucide="map-pinned" aria-hidden="true"></i>回地图重游另一条路线</button><button class="text-button" type="button" data-action="restart"><i data-lucide="rotate-ccw" aria-hidden="true"></i>确认后重新开始</button></div></article>`;
+    this.element("#finale-content").innerHTML = `<article class="finale-card"><p class="eyebrow">${chapter.eyebrow}</p><h2>${chapter.title}</h2><p>${chapter.narration}</p><ol class="migration-timeline"><li><time>806—820</time><div><strong>古云应官任洪州</strong><span>族谱中的中唐活动节点；其后裔在唐末继续南迁。</span></div></li><li><time>930—宋初</time><div><strong>古延绶入梅</strong><span>据族谱载，古延绶生于930年，后来被尊为梅州古氏开基祖。</span></div></li><li><time>988</time><div><strong>古成之登进士</strong><span>宋初科举记录成为文化记忆。</span></div></li><li><time>近现代</time><div><strong>你的复合人物路线：${routeNames}</strong><span>营生：${occupationSummary}。这条年表只记录本次路线。</span></div></li><li><time>现在</time><div><strong>把空白留在空白处</strong><span>以族谱、档案与口述史继续互证。</span></div></li></ol><p>本次路线收集 ${getJourneyEvidenceIds(this.state).length} 份档案；档案室另附 2 份跨路线对照卡。${comparisonText}回看这张年表：哪些节点有直接材料，哪些仍属于宗族记忆或合理推断？</p><div class="button-row"><button class="secondary-button" type="button" data-action="return-map"><i data-lucide="map-pinned" aria-hidden="true"></i>回地图重游另一条路线</button><button class="text-button" type="button" data-action="restart"><i data-lucide="rotate-ccw" aria-hidden="true"></i>确认后重新开始</button></div></article>`;
   }
 
   private nodeProgress(nodeId: string): MapNodeProgress {

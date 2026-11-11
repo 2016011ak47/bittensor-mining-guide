@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1024" viewBox="0 0 2048 1024" role="img" aria-labelledby="title desc">
+  <title id="title">古氏宗祠内景全景示意</title>
+  <desc id="desc">原创艺术复原场景：香案、族谱柜、木梁、灯笼与迁梅时间线陈设，不是历史照片。</desc>
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#203f38"/>
+      <stop offset=".55" stop-color="#806f58"/>
+      <stop offset="1" stop-color="#c6a77c"/>
+    </linearGradient>
+    <linearGradient id="floor" x2="0" y2="1">
+      <stop stop-color="#5c4b3b"/>
+      <stop offset="1" stop-color="#1c2926"/>
+    </linearGradient>
+    <linearGradient id="beam" x2="0" y2="1">
+      <stop stop-color="#3d251d"/>
+      <stop offset="1" stop-color="#6b3c2b"/>
+    </linearGradient>
+    <radialGradient id="lamp">
+      <stop stop-color="#ffdca0" stop-opacity=".95"/>
+      <stop offset=".5" stop-color="#e9a65e" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#e9a65e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warmth">
+      <stop stop-color="#f7d49b" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#f7d49b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="tiles" width="128" height="74" patternUnits="userSpaceOnUse">
+      <path d="M0 0H128M0 0V74M64 0V74" fill="none" stroke="#bca27a" stroke-opacity=".16" stroke-width="2"/>
+    </pattern>
+    <filter id="soft"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>
+
+  <rect width="2048" height="1024" fill="url(#wall)"/>
+  <path d="M0 0H2048V160L1890 206H1510L1394 166H654L538 206H158L0 160Z" fill="#172b27"/>
+  <path d="M0 154 260 206H546L650 172H1398L1502 206H1788L2048 154V232L1780 270H1512L1396 232H652L536 270H268L0 232Z" fill="url(#beam)"/>
+
+  <g opacity=".9">
+    <rect x="0" y="250" width="186" height="460" fill="#253e38"/>
+    <rect x="1862" y="250" width="186" height="460" fill="#253e38"/>
+    <rect x="430" y="232" width="110" height="500" fill="#513527"/>
+    <rect x="1508" y="232" width="110" height="500" fill="#513527"/>
+    <rect x="430" y="232" width="22" height="500" fill="#8a5238"/>
+    <rect x="1596" y="232" width="22" height="500" fill="#8a5238"/>
+  </g>
+
+  <g fill="#3a2c24" stroke="#b28a5e" stroke-width="4">
+    <path d="M205 315h205v285H205Z"/>
+    <path d="M1638 315h205v285h-205Z"/>
+  </g>
+  <g fill="#b69a72" opacity=".7">
+    <path d="M232 343h150v28H232Zm0 56h150v16H232Zm0 42h150v16H232Zm0 42h150v16H232Zm0 42h150v16H232Z"/>
+    <path d="M1666 343h150v28h-150Zm0 56h150v16h-150Zm0 42h150v16h-150Zm0 42h150v16h-150Zm0 42h150v16h-150Z"/>
+  </g>
+
+  <g>
+    <path d="M605 306h838v352H605Z" fill="#473126" stroke="#b58b5d" stroke-width="6"/>
+    <path d="M640 340h768v281H640Z" fill="#9b7652"/>
+    <path d="M654 354h740v253H654Z" fill="#2f2822"/>
+    <path d="M690 391h668v30H690Zm46 56h576v16H736Zm0 42h576v16H736Zm0 42h576v16H736Z" fill="#d8bc85" opacity=".8"/>
+    <path d="M760 354v253m528-253v253M760 470h528" stroke="#6a4934" stroke-width="14"/>
+  </g>
+  <g>
+    <path d="M798 572h452v120H798Z" fill="#4a2b20" stroke="#c29661" stroke-width="8"/>
+    <path d="M831 596h386v70H831Z" fill="#7d3f2c"/>
+    <path d="M856 528h336v44H856Z" fill="#2d221d" stroke="#c39a64" stroke-width="5"/>
+    <path d="M895 536h258v25H895Z" fill="#d9bd84" opacity=".85"/>
+    <g fill="#c99c5d">
+      <path d="M914 604h36v44h-36Zm74 0h36v44h-36Zm74 0h36v44h-36Zm74 0h36v44h-36Zm74 0h36v44h-36Z"/>
+    </g>
+  </g>
+
+  <g>
+    <path d="M235 182h132l26 38H209Z" fill="#57291f" stroke="#c08b55" stroke-width="4"/>
+    <path d="M255 220h92v18h-92Z" fill="#d0a86d" opacity=".85"/>
+    <path d="M1698 182h132l26 38h-184Z" fill="#57291f" stroke="#c08b55" stroke-width="4"/>
+    <path d="M1718 220h92v18h-92Z" fill="#d0a86d" opacity=".85"/>
+  </g>
+
+  <g>
+    <path d="M368 232v176" stroke="#30261f" stroke-width="8"/>
+    <path d="M314 326h108l-18 86h-72Z" fill="#8e2f24" stroke="#301d18" stroke-width="5"/>
+    <path d="M330 332h76l-12 72h-52Z" fill="#d97042" opacity=".55"/>
+    <circle cx="368" cy="326" r="148" fill="url(#lamp)" filter="url(#soft)"/>
+    <path d="M1572 232v176" stroke="#30261f" stroke-width="8"/>
+    <path d="M1518 326h108l-18 86h-72Z" fill="#8e2f24" stroke="#301d18" stroke-width="5"/>
+    <path d="M1534 332h76l-12 72h-52Z" fill="#d97042" opacity=".55"/>
+    <circle cx="1572" cy="326" r="148" fill="url(#lamp)" filter="url(#soft)"/>
+  </g>
+
+  <path d="M0 770H2048V1024H0Z" fill="url(#floor)"/>
+  <path d="M0 770H2048V1024H0Z" fill="url(#tiles)"/>
+  <path d="M0 770H2048" stroke="#b99261" stroke-width="7" opacity=".6"/>
+  <path d="M1024 770 500 1024M1024 770 700 1024M1024 770v254M1024 770l324 254M1024 770l524 254" stroke="#bda77e" stroke-width="3" opacity=".18"/>
+  <path d="M645 736H1403L1288 890H760Z" fill="#a98151" opacity=".46"/>
+  <path d="M790 840h468v12H790Z" fill="#241d18" opacity=".75"/>
+  <circle cx="1024" cy="692" r="430" fill="url(#warmth)"/>
+
+  <g fill="#b68d5b" opacity=".36">
+    <path d="M0 500h2048v5H0Zm0 82h2048v3H0Z"/>
+  </g>
+  <g fill="#c9a76f" opacity=".22">
+    <path d="M38 252h44v430H38Zm1928 0h44v430h-44Z"/>
+  </g>
+</svg>

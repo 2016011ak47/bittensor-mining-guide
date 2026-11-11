@@ -20,6 +20,7 @@ const contentPaths = takeOption("--content").map((file) => resolve(file));
 const interactionPaths = takeOption("--interaction").map((file) => resolve(file));
 const revisionPaths = takeOption("--revision").map((file) => resolve(file));
 const imagePaths = takeOption("--image").map((file) => resolve(file));
+const focus = takeOption("--focus").join(" ").trim();
 const outputDir = resolve(takeOption("--output")[0] ?? join(process.env.TEMP ?? ".", "hakka-doubao-review"));
 const apiKey = process.env.ARK_API_KEY?.trim();
 
@@ -101,11 +102,15 @@ const userText = [
   await readDocuments(contentPaths, "内容包"),
   await readDocuments(interactionPaths, "交互场景说明"),
   revisionPaths.length > 0 ? await readDocuments(revisionPaths, "修订说明") : "",
+  focus ? `本轮专项要求：${focus}` : "",
   "请重点判断章节叙述是否符合可交互场景，而不只是检查史实。",
 ].filter(Boolean).join("\n\n");
 
 const userContent = [{ type: "text", text: userText }];
-for (const path of imagePaths) userContent.push(await imagePart(path));
+for (const path of imagePaths) {
+  userContent.push({ type: "text", text: `截图文件：${basename(path)}` });
+  userContent.push(await imagePart(path));
+}
 
 const requestBody = JSON.stringify({
   model: "doubao-seed-2-1-pro-260915",

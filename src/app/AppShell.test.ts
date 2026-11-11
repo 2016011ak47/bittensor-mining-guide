@@ -179,7 +179,12 @@ describe("AppShell coordination", () => {
     fixture.panoramaCallbacks().onHotspot("songkou-route");
 
     expect(fixture.panorama.setScene).toHaveBeenCalledWith(expect.objectContaining({ id: "dock" }), expect.anything(), undefined);
-    expect(fixture.archive.openEvidence).toHaveBeenCalledWith("songkou-route", { chapterId: "dock", hotspotId: "songkou-route" });
+    expect(fixture.archive.openEvidence).toHaveBeenCalledWith("songkou-route", {
+      chapterId: "dock",
+      hotspotId: "songkou-route",
+      hotspotProgress: { current: 1, total: 3 },
+      nextStep: "返回场景，继续寻找下一处线索。",
+    });
     expect(fixture.repository.load()?.story.chapters.dock).toMatchObject({ step: 1, investigated: ["songkou-route"], view: { yaw: 22, pitch: -3, hfov: 80 } });
     expect(fixture.mapOptions().getNodeProgress?.("dock")).toEqual({ current: 1, total: 3 });
 
@@ -222,6 +227,16 @@ describe("AppShell coordination", () => {
     fixture.media.status.narrationActive = false;
     (fixture.shell as unknown as { syncMediaControls: () => void }).syncMediaControls();
     expect(fixture.root.querySelector("#subtitle").textContent).toContain("本章调查进度 0/3");
+  });
+
+  it("separates hotspot investigation from the ancestral timeline sequence", () => {
+    const fixture = setup();
+    fixture.click("start");
+    fixture.mapOptions().onEnter("ancestral");
+
+    expect(fixture.root.querySelector("#scene-progress-label").textContent).toBe("热点调查");
+    expect(fixture.root.querySelector("#scene-progress").textContent).toBe("0/5");
+    expect(fixture.root.querySelector("#scene-extra-progress").textContent).toBe(" · 年代排序 0/3");
   });
 
   it("restores focus to the newly rendered hotspot after evidence closes", () => {
