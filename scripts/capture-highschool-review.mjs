@@ -137,8 +137,38 @@ try {
   await click('[data-action="open-hotspot"]');
   await waitFor('!document.querySelector("#hotspot-modal")?.hidden', "classic evidence modal");
   const classicEvidence = await screenshot("review-highschool-classic-evidence.png");
+  const classicTaskSubtitle = await evaluate('document.querySelector("#classic-task-subtitle")?.textContent ?? ""');
+  if (!classicTaskSubtitle.includes("当前任务") || !classicTaskSubtitle.includes("0/5")) {
+    throw new Error(`Classic task subtitle is not actionable: ${classicTaskSubtitle}`);
+  }
+  await click('[data-classic-mark]');
+  await waitFor('!document.querySelector(".classic-decision")?.hidden', "classic evidence decision");
+  const classicMarked = await screenshot("review-highschool-classic-marked.png");
+  await click('[data-classic-answer="no"]');
+  await waitFor('!document.querySelector(".classic-result")?.hidden', "classic evidence result");
+  const classicResult = await screenshot("review-highschool-classic-result.png");
+  await pause(2_700);
+  const classicAfterCollect = await screenshot("review-highschool-classic-after-collect.png");
+  await evaluate(`(() => {
+    const modal = document.querySelector("#hotspot-modal");
+    const progress = document.querySelector("#progress-status")?.textContent ?? "";
+    const subtitle = document.querySelector("#classic-task-subtitle")?.textContent ?? "";
+    if (!modal?.hidden) throw new Error("Classic evidence did not close after collection");
+    if (!progress.includes("1/5")) throw new Error("Classic investigation progress did not advance: " + progress);
+    if (!subtitle.includes("1/5")) throw new Error("Classic bottom task subtitle did not update: " + subtitle);
+  })()`);
 
-  console.log(JSON.stringify({ immersiveScene, immersiveEvidence, immersiveDateAnchor, classicScene, classicEvidence }, null, 2));
+  console.log(JSON.stringify({
+    immersiveScene,
+    immersiveEvidence,
+    immersiveDateAnchor,
+    classicScene,
+    classicEvidence,
+    classicMarked,
+    classicResult,
+    classicAfterCollect,
+    classicTaskSubtitle,
+  }, null, 2));
 } finally {
   socket.close();
   chrome.kill();

@@ -7,6 +7,7 @@ const outputPath = resolve(process.argv[3] ?? "");
 if (!process.argv[2] || !process.argv[3]) throw new Error("Usage: node patch-classic-highschool.mjs <input.html> <output.html>");
 
 const source = await readFile(inputPath, "utf8");
+const enhancement = await readFile(resolve("scripts/classic-immersion-enhancement.js"), "utf8");
 const oldLabel = "族谱直证";
 const newLabel = "文献记载·宗族记忆";
 const occurrences = source.split(oldLabel).length - 1;
@@ -22,7 +23,8 @@ if (source.split(oldSourceText).length - 1 !== 1) throw new Error("Expected exac
 const patched = source
   .replace(oldLabel, newLabel)
   .replace(oldSourceAnchor, newSourceAnchor)
-  .replace(oldSourceText, newSourceText);
+  .replace(oldSourceText, newSourceText)
+  .replace("</body>", `<script>${enhancement}</script></body>`);
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(outputPath, patched, "utf8");
 console.log(JSON.stringify({ inputPath, outputPath, replaced: oldLabel, with: newLabel }, null, 2));
