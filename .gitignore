@@ -2,5 +2,6 @@ node_modules/
 artifacts/
 deploy/
 dist/
+dist-classic/
 .DS_Store
 *.log
