@@ -21,7 +21,6 @@ import {
   VolumeX,
   createIcons,
 } from "lucide";
-import ancestralPanoramaUrl from "../../assets/panoramas/ancestral-hall.png?url";
 import samplePanoramaUrl from "../../assets/panoramas/songkou-sample.jpg?url";
 import samplePreviewUrl from "../../assets/illustrations/songkou-preview.svg?url";
 import { ArchivePanel } from "../archive/ArchivePanel";
@@ -84,8 +83,8 @@ const hotspotIcons: Record<HotspotDefinition["icon"], string> = {
 };
 
 const evidenceLabels: Record<EvidenceKind, string> = {
-  source: "文献记载·宗族记忆",
-  context: "时代背景",
+  source: "官方文档",
+  context: "社区实践",
   inference: "合理推断",
 };
 
@@ -230,7 +229,7 @@ export class AppShell {
         }
         break;
       case "choose-route":
-        if (control.dataset.route === "malaysia" || control.dataset.route === "australia") {
+        if (control.dataset.route === "miner" || control.dataset.route === "validation") {
           this.dispatch({ type: "CHOOSE_ROUTE", route: control.dataset.route });
           this.element("#scene-title").focus();
         }
@@ -238,7 +237,7 @@ export class AppShell {
       case "choose-occupation": {
         const route = control.dataset.route;
         const occupationId = control.dataset.occupationId;
-        if ((route === "malaysia" || route === "australia") && occupationId) {
+        if ((route === "miner" || route === "validation") && occupationId) {
           this.dispatch({ type: "CHOOSE_OCCUPATION", route, occupationId });
           this.root.querySelector<HTMLElement>(`[data-action="choose-occupation"][data-route="${route}"][data-occupation-id="${occupationId}"]`)?.focus();
         }
@@ -375,11 +374,9 @@ export class AppShell {
       const savedView = this.state.chapters[chapter.id].view;
       const sceneChapter = {
         ...chapter,
-        panoramaAsset: chapter.panoramaAsset === "assets/panoramas/ancestral-hall.png"
-          ? ancestralPanoramaUrl
-          : chapter.panoramaAsset === "assets/panoramas/songkou-sample.jpg"
-            ? samplePanoramaUrl
-            : chapter.panoramaAsset,
+        panoramaAsset: chapter.panoramaAsset === "assets/panoramas/songkou-sample.jpg"
+          ? samplePanoramaUrl
+          : chapter.panoramaAsset,
         previewAsset: chapter.previewAsset === "assets/illustrations/songkou-preview.svg" ? samplePreviewUrl : chapter.previewAsset,
       };
       void this.panorama.setScene(sceneChapter, [...getChapterHotspots(chapter.id)], savedView).catch(() => {
@@ -592,8 +589,8 @@ export class AppShell {
     const progress = this.state.chapters[chapter.id];
     const hotspotBlock = hotspots.length > 0 ? `
       <section class="task-section" aria-labelledby="hotspot-list-title">
-        <div class="task-heading"><h3 id="hotspot-list-title">史料热点</h3><span>${progress.investigated.length}/${hotspots.length}</span></div>
-          <p>拖动全景寻找发光标记，或用等价清单打开档案。${chapter.id === "ancestral" ? "清单按场景位置排列，不代表时间顺序。" : ""}</p>
+        <div class="task-heading"><h3 id="hotspot-list-title">概念热点</h3><span>${progress.investigated.length}/${hotspots.length}</span></div>
+          <p>拖动场景寻找发光标记，或直接用下方清单打开概念卡。${chapter.id === "core" ? "清单按场景位置排列，不代表时间顺序。" : ""}</p>
         <div class="scene-hotspot-list">
           ${hotspots.map((hotspot) => {
             const investigated = progress.investigated.includes(hotspot.id);
@@ -613,12 +610,12 @@ export class AppShell {
       case "route":
         return hotspotBlock + this.renderRoutes();
       case "investigate":
-        return hotspotBlock + (progress.complete ? this.renderRoutes() : `<p class="task-note">收齐三份松口档案后，可选择两条海外路线。</p>`);
+        return hotspotBlock + (progress.complete ? this.renderRoutes() : `<p class="task-note">收齐三处概念后，可选择矿工线或验证者线。</p>`);
       case "occupation":
-        return this.renderOccupations(chapter.id as RouteId) + hotspotBlock + (progress.complete ? `<button class="primary-button" type="button" data-action="return-map">返回地图，进入档案室<i data-lucide="chevron-right" aria-hidden="true"></i></button>` : "");
+        return this.renderOccupations(chapter.id as RouteId) + hotspotBlock + (progress.complete ? `<button class="primary-button" type="button" data-action="return-map">返回地图，进入排放舱<i data-lucide="chevron-right" aria-hidden="true"></i></button>` : "");
       case "classify": {
         const correct = archiveEvidenceIds.filter((id) => this.state.categories[id] === expectedCategories[id]).length;
-        return `<section class="task-section"><h3>六卡证据分类</h3><p>本路线已收集 ${getJourneyEvidenceIds(this.state).length} 份档案；分类区另附 2 份另一路线对照卡，不要求先完成双路线。已正确分类 ${correct}/6。</p><button class="primary-button" type="button" data-action="open-archive"><i data-lucide="archive" aria-hidden="true"></i>打开档案室分类</button>${progress.complete ? `<button class="primary-button" type="button" data-action="show-finale">形成迁徙结论<i data-lucide="chevron-right" aria-hidden="true"></i></button>` : ""}</section>`;
+        return `<section class="task-section"><h3>五张说法分类</h3><p>本路线已收集 ${getJourneyEvidenceIds(this.state).length} 张概念卡；分类区另附 2 张另一路线对照卡，不要求先完成双路线。已正确分类 ${correct}/${archiveEvidenceIds.length}。</p><button class="primary-button" type="button" data-action="open-archive"><i data-lucide="archive" aria-hidden="true"></i>打开真假档案室分类</button>${progress.complete ? `<button class="primary-button" type="button" data-action="show-finale">形成结论<i data-lucide="chevron-right" aria-hidden="true"></i></button>` : ""}</section>`;
       }
       case "read":
         return "";
@@ -643,33 +640,33 @@ export class AppShell {
   }
 
   private renderRoutes(): string {
-    return `<section class="task-section" aria-labelledby="route-title"><h3 id="route-title">从松口选择第一站</h3><p>路线是时代通道示意，不是已复原的船线；具体口岸、轮船与船期须另证，也不代表某位真实人物走过同一条路径。</p><div class="route-grid">${routes.map((route) => {
+    return `<section class="task-section" aria-labelledby="route-title"><h3 id="route-title">选择你的角色线</h3><p>矿工线看「注册、接活、别被淘汰」；验证者线看「质押、打分、与共识一致」。两条线都源自官方文档，选一条深挖，另一条可随时回来重游。</p><div class="route-grid">${routes.map((route) => {
       const id = route.id as RouteId;
       const chapter = getChapter(id)!;
-      return `<button type="button" class="route-card ${this.state.completedRoutes.includes(id) ? "complete" : ""}" data-action="choose-route" data-route="${id}"><i data-lucide="${id === "malaysia" ? "pickaxe" : "landmark"}" aria-hidden="true"></i><strong>${chapter.title}</strong><span>${escapeHtml(chapter.prompt)}</span><small>${evidenceLabels[route.evidenceStatus]} · 来源 ${route.sourceIds.join("、")}${this.state.completedRoutes.includes(id) ? " · 已完成，可重游" : ""}</small></button>`;
+      return `<button type="button" class="route-card ${this.state.completedRoutes.includes(id) ? "complete" : ""}" data-action="choose-route" data-route="${id}"><i data-lucide="${id === "miner" ? "pickaxe" : "landmark"}" aria-hidden="true"></i><strong>${chapter.title}</strong><span>${escapeHtml(chapter.prompt)}</span><small>${evidenceLabels[route.evidenceStatus]} · 来源 ${route.sourceIds.join("、")}${this.state.completedRoutes.includes(id) ? " · 已完成，可重游" : ""}</small></button>`;
     }).join("")}</div></section>`;
   }
 
   private renderOccupations(route: RouteId): string {
     const selected = this.state.choices[`occupation-${route}`];
     const chosen = occupations[route].find((item) => item.id === selected);
-    return `<section class="task-section" aria-labelledby="occupation-title"><h3 id="occupation-title">选择初到时的一份营生</h3><p>职业属于复合人物分支，不补写真实人物履历；选择会写入档案室年表和结局，但不会把结果归到任何真实姓名上。</p><div class="occupation-grid">${occupations[route].map((occupation) => `<button type="button" data-action="choose-occupation" data-route="${route}" data-occupation-id="${occupation.id}" class="occupation-card ${selected === occupation.id ? "selected" : ""}" aria-pressed="${selected === occupation.id}"><strong>${escapeHtml(occupation.title)}</strong><span>${escapeHtml(occupation.description)}</span></button>`).join("")}</div>${chosen ? `<p class="task-note">${escapeHtml(chosen.outcome)}</p>` : ""}</section>`;
+    return `<section class="task-section" aria-labelledby="occupation-title"><h3 id="occupation-title">选择你的角色</h3><p>角色选择会写入档案与结局，但不会改变链上的真实规则；它只用来帮你从不同视角理解同一套机制。</p><div class="occupation-grid">${occupations[route].map((occupation) => `<button type="button" data-action="choose-occupation" data-route="${route}" data-occupation-id="${occupation.id}" class="occupation-card ${selected === occupation.id ? "selected" : ""}" aria-pressed="${selected === occupation.id}"><strong>${escapeHtml(occupation.title)}</strong><span>${escapeHtml(occupation.description)}</span></button>`).join("")}</div>${chosen ? `<p class="task-note">${escapeHtml(chosen.outcome)}</p>` : ""}</section>`;
   }
 
   private renderFinale(): void {
     const chapter = getChapter("finale")!;
     const selectedRoutes = [...new Set([...this.state.completedRoutes, ...(this.state.route ? [this.state.route] : [])])];
     const currentRoute = this.state.route ?? selectedRoutes.at(-1) ?? null;
-    const routeNames = currentRoute ? (currentRoute === "malaysia" ? "马来亚" : "澳大利亚") : "尚未选择路线";
+    const routeNames = currentRoute ? (currentRoute === "miner" ? "矿工线" : "验证者线") : "尚未选择路线";
     const occupationSummary = currentRoute ? [currentRoute].map((route) => {
       const selected = this.state.choices[`occupation-${route}`];
       return occupations[route].find((item) => item.id === selected)?.title;
     }).filter((title): title is string => Boolean(title)).join("、") || "尚未选择营生" : "尚未选择营生";
     const comparisonRoutes = selectedRoutes.filter((route) => route !== currentRoute);
     const comparisonText = comparisonRoutes.length > 0
-      ? `未并入本次个人年表的对照路线：${comparisonRoutes.map((route) => route === "malaysia" ? "马来亚" : "澳大利亚").join("、")}。`
+      ? `未并入本次个人年表的对照路线：${comparisonRoutes.map((route) => route === "miner" ? "矿工线" : "验证者线").join("、")}。`
       : "尚未体验另一路线。";
-    this.element("#finale-content").innerHTML = `<article class="finale-card"><p class="eyebrow">${chapter.eyebrow}</p><h2>${chapter.title}</h2><p>${chapter.narration}</p><ol class="migration-timeline"><li><time>806—820</time><div><strong>古云应官任洪州</strong><span>族谱中的中唐活动节点；其后裔在唐末继续南迁。</span></div></li><li><time>930—宋初</time><div><strong>古延绶入梅</strong><span>据族谱载，古延绶生于930年，后来被尊为梅州古氏开基祖。</span></div></li><li><time>988</time><div><strong>古成之登进士</strong><span>宋初科举记录成为文化记忆。</span></div></li><li><time>近现代</time><div><strong>你的复合人物路线：${routeNames}</strong><span>营生：${occupationSummary}。这条年表只记录本次路线。</span></div></li><li><time>现在</time><div><strong>把空白留在空白处</strong><span>以族谱、档案与口述史继续互证。</span></div></li></ol><p>本次路线收集 ${getJourneyEvidenceIds(this.state).length} 份档案；档案室另附 2 份跨路线对照卡。${comparisonText}回看这张年表：哪些节点有直接材料，哪些仍属于宗族记忆或合理推断？</p><div class="button-row"><button class="secondary-button" type="button" data-action="return-map"><i data-lucide="map-pinned" aria-hidden="true"></i>回地图重游另一条路线</button><button class="text-button" type="button" data-action="restart"><i data-lucide="rotate-ccw" aria-hidden="true"></i>确认后重新开始</button></div></article>`;
+    this.element("#finale-content").innerHTML = `<article class="finale-card"><p class="eyebrow">${chapter.eyebrow}</p><h2>${chapter.title}</h2><p>${chapter.narration}</p><ol class="migration-timeline"><li><time>第 1 站</time><div><strong>主链与代币</strong><span>Subtensor 负责登记、权重与发行；TAO 是计价单位。</span></div></li><li><time>第 2 站</time><div><strong>子网与机制</strong><span>netuid 标识独立市场，任务由子网代码定义。</span></div></li><li><time>第 3 站</time><div><strong>你的角色线：${routeNames}</strong><span>角色：${occupationSummary}。这条路线只记录本次探索。</span></div></li><li><time>第 4 站</time><div><strong>排放与定价</strong><span>每个 tempo 分五份；alpha 与 AMM 决定子网价值。</span></div></li><li><time>下一站</time><div><strong>选一个子网，跑一遍 btcli</strong><span>理解只是开始，第一次注册才是真正的门槛。</span></div></li></ol><p>本次路线收集 ${getJourneyEvidenceIds(this.state).length} 张概念卡；档案室另附 2 张跨路线对照卡。${comparisonText}回看这份记录：哪些说法来自官方文档，哪些只是社区实践或合理推断？</p><div class="button-row"><button class="secondary-button" type="button" data-action="return-map"><i data-lucide="map-pinned" aria-hidden="true"></i>回地图重游另一条路线</button><button class="text-button" type="button" data-action="restart"><i data-lucide="rotate-ccw" aria-hidden="true"></i>确认后重新开始</button></div></article>`;
   }
 
   private nodeProgress(nodeId: string): MapNodeProgress {
@@ -773,3 +770,6 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 }
+
+
+

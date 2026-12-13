@@ -55,7 +55,7 @@ type Gesture =
 const STATUS_LABELS: Record<MapNodeStatus, string> = {
   locked: "尚未解锁",
   available: "可以进入",
-  current: "当前地点",
+  current: "当前节点",
   complete: "已完成",
 };
 
@@ -99,7 +99,7 @@ export class MapView {
     const layout = html(this.document, "div");
     setAttributes(layout, { class: "migration-map-layout" });
     const mapPanel = html(this.document, "section");
-    setAttributes(mapPanel, { class: "migration-map-canvas", "aria-label": "迁徙示意地图" });
+    setAttributes(mapPanel, { class: "migration-map-canvas", "aria-label": "子网概念地图" });
     mapPanel.append(this.createControls());
 
     this.svg = svgElement(this.document, "svg");
@@ -107,7 +107,7 @@ export class MapView {
       class: "migration-map-svg",
       viewBox: `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`,
       role: "group",
-      "aria-label": "梅州至马来亚与澳大利亚迁徙示意图",
+      "aria-label": "Bittensor 主链、子网、矿工与验证者概念示意图",
       "data-map-svg": "",
     });
     this.svg.style.touchAction = "none";
@@ -116,7 +116,7 @@ export class MapView {
     this.svg.appendChild(this.mapLayer);
     this.createMapDrawing();
     mapPanel.appendChild(this.svg);
-    mapPanel.appendChild(textElement(this.document, "p", "拖动地图，使用滚轮或双指缩放；也可使用缩放、平移按钮和下方地点列表。", "migration-map-instructions"));
+    mapPanel.appendChild(textElement(this.document, "p", "拖动地图，使用滚轮或双指缩放；也可使用缩放、平移按钮和下方节点列表。", "migration-map-instructions"));
     layout.appendChild(mapPanel);
 
     const sidebar = html(this.document, "div");
@@ -179,8 +179,8 @@ export class MapView {
     setAttributes(heading, { class: "migration-map-heading" });
     const copy = html(this.document, "div");
     copy.append(
-      textElement(this.document, "h2", "迁徙地图"),
-      textElement(this.document, "p", "选择地点先查看史料边界与进度，再明确进入场景。地图不自行判断剧情解锁。"),
+      textElement(this.document, "h2", "概念地图"),
+      textElement(this.document, "p", "选择节点查看来源等级与进度，再明确进入场景。地图不自行判断解锁。"),
     );
     heading.appendChild(copy);
     return heading;
@@ -284,8 +284,8 @@ export class MapView {
 
   private createLocationList(): HTMLElement {
     const nav = html(this.document, "nav");
-    setAttributes(nav, { class: "migration-map-locations", "aria-label": "等价地点列表" });
-    nav.appendChild(textElement(this.document, "h3", "地点列表"));
+    setAttributes(nav, { class: "migration-map-locations", "aria-label": "等价节点列表" });
+    nav.appendChild(textElement(this.document, "h3", "节点列表"));
     const list = html(this.document, "ul");
     for (const node of this.nodes) {
       const item = html(this.document, "li");
@@ -358,8 +358,8 @@ export class MapView {
     const node = this.nodes.find((item) => item.id === selectedId);
     if (!node) {
       this.preview.append(
-        textElement(this.document, "h3", "选择一个地点"),
-        textElement(this.document, "p", "点选地图节点或地点列表后，这里会显示时期、进度与证据边界。选择本身不会进入场景。"),
+        textElement(this.document, "h3", "选择一个节点"),
+        textElement(this.document, "p", "点选地图节点或节点列表后，这里会显示时期、进度与证据边界。选择本身不会进入场景。"),
       );
       return;
     }
@@ -535,3 +535,4 @@ function createButton(document: Document, text: string, label: string): HTMLButt
   button.textContent = text;
   return button;
 }
+

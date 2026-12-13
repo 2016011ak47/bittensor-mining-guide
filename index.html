@@ -4,21 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#173e35" />
-    <meta name="description" content="古舟渡海：以离线全景、迁徙地图和分层档案了解梅州古氏的海外迁徙史。" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%237d2e24'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='38' fill='%23f2d9a8'%3E%E5%8F%A4%3C/text%3E%3C/svg%3E" />
-    <title>古舟渡海｜梅州古氏的南迁与出洋</title>
+    <meta name="description" content="Bittensor 挖矿模拟器：用场景、热区与档案，一步步理解子网、矿工、验证者与排放机制。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%237d2e24'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='38' fill='%23f2d9a8'%3EB%3C/text%3E%3C/svg%3E" />
+    <title>Bittensor Mining 模拟器｜子网·矿工·验证者·排放</title>
   </head>
   <body>
     <div id="app" class="app-shell" data-view="intro">
       <a class="skip-link" href="#main-content">跳到主要内容</a>
       <header class="app-header">
-        <div class="brand" aria-label="古舟渡海，梅州古氏迁徙史">
-          <span class="brand-seal" aria-hidden="true">古</span>
-          <span><strong>古舟渡海</strong><small>梅州古氏迁徙史</small></span>
+        <div class="brand" aria-label="Bittensor Mining 模拟器">
+          <span class="brand-seal" aria-hidden="true">B</span>
+          <span><strong>Bittensor Mining</strong><small>子网挖矿模拟器</small></span>
         </div>
         <nav class="global-controls" aria-label="全局控制">
-          <button type="button" data-action="return-map" aria-label="返回迁徙地图"><i data-lucide="map-pinned" aria-hidden="true"></i><span>地图</span></button>
-          <button type="button" data-action="open-archive" aria-label="打开证据档案"><i data-lucide="archive" aria-hidden="true"></i><span>档案</span></button>
+          <button type="button" data-action="return-map" aria-label="返回概念地图"><i data-lucide="map-pinned" aria-hidden="true"></i><span>地图</span></button>
+          <button type="button" data-action="open-archive" aria-label="打开概念档案"><i data-lucide="archive" aria-hidden="true"></i><span>档案</span></button>
           <button type="button" data-action="toggle-bgm" aria-label="关闭背景音乐" aria-pressed="true"><i data-lucide="music-2" aria-hidden="true"></i><span>音乐</span></button>
           <button type="button" data-action="toggle-narration" aria-label="关闭旁白" aria-pressed="true"><i data-lucide="speech" aria-hidden="true"></i><span>旁白</span></button>
           <button type="button" data-action="toggle-mute" aria-label="静音" aria-pressed="false"><i data-lucide="volume-2" aria-hidden="true"></i><span>静音</span></button>
@@ -36,28 +36,28 @@
 
       <main id="main-content" class="app-main">
         <section id="intro-view" class="intro-view" aria-labelledby="intro-title">
-          <div class="intro-art" aria-hidden="true"><span>梅江</span><span>松口</span><span>南洋</span><span>澳洲</span></div>
+          <div class="intro-art" aria-hidden="true"><span>主链</span><span>子网</span><span>矿工</span><span>验证者</span></div>
           <article class="intro-card">
-            <p class="eyebrow">梅州古氏 · 交互历史课</p>
-            <h1 id="intro-title">古舟渡海</h1>
-            <p class="intro-lead">从宗祠、松口码头到马来亚与澳大利亚，以族谱、时代档案和合理推断，辨认一段跨国迁徙史的已知与空白。</p>
-            <p>古远舟是课堂中的复合人物。真实姓名只作档案锚点；场景画面均为“场景示意 · 艺术复原”，不冒充史料。</p>
+            <p class="eyebrow">Bittensor 生态 · 交互教程</p>
+            <h1 id="intro-title">挖矿模拟器</h1>
+            <p class="intro-lead">从主链到子网，从矿工到验证者，用五个场景、十几张概念卡和一次分类挑战，把「Bittensor 怎么挖矿」走一遍。</p>
+            <p>每个概念都标注来源等级：官方文档 / 社区实践 / 合理推断。你可以随时打开档案，核对每个说法的依据。</p>
             <div class="intro-actions">
-              <button type="button" class="primary-button" data-action="start"><i data-lucide="play" aria-hidden="true"></i>开始新旅程</button>
-              <button type="button" class="primary-button continue-button" data-action="continue" hidden><i data-lucide="book-open" aria-hidden="true"></i>继续上次旅程</button>
+              <button type="button" class="primary-button" data-action="start"><i data-lucide="play" aria-hidden="true"></i>开始探索</button>
+              <button type="button" class="primary-button continue-button" data-action="continue" hidden><i data-lucide="book-open" aria-hidden="true"></i>继续上次探索</button>
             </div>
             <p id="storage-status" class="storage-status">进度自动保存在本机</p>
           </article>
         </section>
 
-        <section id="map-view" class="map-view" aria-label="迁徙地图" hidden>
+        <section id="map-view" class="map-view" aria-label="概念地图" hidden>
           <div id="map-root"></div>
         </section>
 
         <section id="scene-view" class="scene-view" aria-labelledby="scene-title" hidden>
           <div class="scene-stage">
-            <div id="panorama-root" aria-label="可拖动全景场景"></div>
-            <div class="scene-caption"><span>场景示意 · 艺术复原</span><span>拖动旋转 · 滚轮或双指缩放</span></div>
+            <div id="panorama-root" aria-label="可拖动的概念场景"></div>
+            <div class="scene-caption"><span>概念场景 · 示意</span><span>拖动旋转 · 滚轮或双指缩放</span></div>
             <p id="subtitle" class="subtitle" aria-live="polite"></p>
           </div>
           <aside class="scene-sidebar">
@@ -67,7 +67,7 @@
               <p id="scene-period"></p>
               <p id="scene-narration"></p>
               <p id="scene-prompt" class="scene-prompt"></p>
-              <p><span id="scene-progress-label">热点调查</span> <strong id="scene-progress">0/0</strong><span id="scene-extra-progress"></span> · 已收 <strong id="evidence-count">0</strong> 份证据</p>
+              <p><span id="scene-progress-label">概念调查</span> <strong id="scene-progress">0/0</strong><span id="scene-extra-progress"></span> · 已收 <strong id="evidence-count">0</strong> 张概念卡</p>
             </header>
             <div id="scene-task" class="scene-task"></div>
           </aside>
@@ -83,9 +83,9 @@
       <section id="restart-confirmation" class="confirmation-backdrop" role="dialog" aria-modal="true" aria-labelledby="restart-title" hidden>
         <article class="confirmation-card">
           <h2 id="restart-title">重新开始并清除进度？</h2>
-          <p>这会清除本机保存的章节、路线、职业、分类与视角。选择“继续旅程”可保留当前进度。</p>
+          <p>这会清除本机保存的章节、路线、角色选择、分类与视角。选择「继续探索」可保留当前进度。</p>
           <div class="button-row">
-            <button type="button" class="secondary-button" data-action="cancel-restart">继续旅程</button>
+            <button type="button" class="secondary-button" data-action="cancel-restart">继续探索</button>
             <button type="button" class="danger-button" data-action="confirm-restart">清除并重新开始</button>
           </div>
         </article>

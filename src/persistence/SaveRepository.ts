@@ -43,7 +43,7 @@ export interface SaveData {
 type UnknownRecord = Record<string, unknown>;
 
 const chapterIds = chapters.map((chapter) => chapter.id);
-const routeIds: readonly RouteId[] = ["malaysia", "australia"];
+const routeIds: readonly RouteId[] = ["miner", "validation"];
 const evidenceKinds: readonly EvidenceKind[] = ["source", "context", "inference"];
 const topViews: readonly StoryState["view"][] = ["intro", "map", "scene", "finale"];
 
@@ -352,3 +352,4 @@ export class SaveRepository {
     return this.memory ? parseEnvelope(this.memory) : null;
   }
 }
+

@@ -1,6 +1,6 @@
-export type ChapterId = "ancestral" | "dock" | "malaysia" | "australia" | "archive" | "finale";
+export type ChapterId = "core" | "subnet" | "miner" | "validation" | "emission" | "archive" | "finale";
 export type TopView = "intro" | "map" | "scene" | "finale";
-export type RouteId = "malaysia" | "australia";
+export type RouteId = "miner" | "validation";
 export type EvidenceKind = "source" | "context" | "inference";
 
 export interface ViewAngle {

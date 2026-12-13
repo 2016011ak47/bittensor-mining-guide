@@ -16,7 +16,6 @@ import type {
   StoryAction,
   StoryState,
 } from "../content";
-import { getJourneyEvidenceIds } from "../story/StoryEngine";
 
 export type ArchiveState = Pick<
   StoryState,
@@ -31,21 +30,21 @@ export interface ArchivePanelCallbacks<TContext = unknown> {
 }
 
 export const evidenceKindLabels: Readonly<Record<EvidenceKind, string>> = Object.freeze({
-  source: "文献记载·宗族记忆",
-  context: "时代背景",
+  source: "官方文档",
+  context: "社区实践",
   inference: "合理推断",
 });
 
 const evidenceKinds: readonly EvidenceKind[] = ["source", "context", "inference"];
 const evidenceRoute: Readonly<Record<string, RouteId>> = Object.freeze({
-  "perak-tin": "malaysia",
-  "tin-rubber-economy": "malaysia",
-  "gu-australia": "australia",
-  "gold-rush": "australia",
+  "claim-emission-fixed": "miner",
+  "claim-tao-mining": "miner",
+  "claim-validation-truth": "validation",
+  "claim-cheap-subnet": "validation",
 });
 const routeNames: Readonly<Record<RouteId, string>> = Object.freeze({
-  malaysia: "马来亚",
-  australia: "澳大利亚",
+  miner: "矿工线",
+  validation: "验证者线",
 });
 
 export class ArchivePanel<TContext = unknown> {
@@ -72,7 +71,7 @@ export class ArchivePanel<TContext = unknown> {
       <div class="archive-panel-dialog">
         <header class="archive-panel-header">
           <div>
-            <p>古舟渡海 · 证据档案</p>
+            <p>Bittensor Mining · 概念档案</p>
             <h2 id="archive-panel-title">档案与证据</h2>
           </div>
           <button type="button" data-action="close-archive" aria-label="关闭档案并返回原场景">关闭</button>
@@ -278,7 +277,7 @@ function renderPersonNames(item: EvidenceDefinition): string {
 function renderArchive(state: ArchiveState): string {
   return `
     <div class="archive-room">
-      <p>把故事放回档案：直接记录、时代环境与合理推断各自回答不同的问题。</p>
+      <p>把说法放回证据：官方文档、社区实践与合理推断各自回答不同的问题。</p>
       ${renderClassification(state)}
       ${renderPeopleBoundary()}
       ${renderRouteReview(state)}
@@ -299,12 +298,12 @@ function renderClassification(state: ArchiveState): string {
 
   return `
     <section class="archive-classification" aria-labelledby="archive-classification-title">
-      <h3 id="archive-classification-title">六卡证据分类</h3>
-      <p>本路线已收集 ${getJourneyEvidenceIds(state).length} 份档案。为便于比较两条海外分支，另附 2 份对照档案；对照卡不是本次复合人物已经走过的经历。</p>
+      <h3 id="archive-classification-title">五张说法分类</h3>
+      <p>本路线已收集 \$\{getJourneyEvidenceIds(state).length\} 张概念卡。为便于比较两条角色线，另附 2 张对照卡；对照卡不代表你已走过那条线。</p>
       <p aria-live="polite">已正确判断 ${correctCount}/${archiveEvidenceIds.length}</p>
       <div class="category-definitions">
-        <p><strong>文献记载·宗族记忆：</strong>材料明确写下人物、地点或宗族叙述，不等于每一项细节都已独立核实。</p>
-        <p><strong>时代背景：</strong>说明制度、行业或社会环境，但不能证明某位古姓人物亲身经历。</p>
+        <p><strong>官方文档：</strong>官方文档明确写下的机制与定义，不等于社区的全部实践。</p>
+        <p><strong>社区实践：</strong>来自社区与开发者的常见做法，细节可能随版本变化。</p>
         <p><strong>合理推断：</strong>由材料提供方向，仍缺少直接原件或个体档案。</p>
       </div>
       <div class="archive-card-list">
@@ -383,22 +382,22 @@ function renderRouteReview(state: ArchiveState): string {
   if (selectedRoutes.length === 0) {
     return `
       <section class="route-review">
-        <h3>路线回顾</h3>
-        <p>尚未完成海外路线。返回场景后仍可体验马来亚与澳大利亚两条分支。</p>
+        <h3>角色线回顾</h3>
+        <p>尚未完成角色线。返回场景后仍可体验矿工线与验证者线两条分支。</p>
       </section>
     `;
   }
 
   return `
     <section class="route-review" aria-labelledby="route-review-title">
-      <h3 id="route-review-title">路线回顾</h3>
+      <h3 id="route-review-title">角色线回顾</h3>
       ${selectedRoutes.map((id) => {
         const route = routes.find((item) => item.id === id);
         if (!route) return "";
         return `
           <article data-route-id="${id}">
-            <h4>松口 → ${routeNames[id]}</h4>
-            <p>${evidenceKindLabels[route.evidenceStatus]}：族谱提供海外地名，具体路线为基于时代通道的叙事连接。</p>
+            <h4>子网 → ${routeNames[id]}</h4>
+            <p>${evidenceKindLabels[route.evidenceStatus]}：概念卡来自官方文档与开发者文档，角色线只用来组织阅读顺序。</p>
             <p>来源：${route.sourceIds.map(escapeHtml).join("、")}</p>
           </article>
         `;
@@ -414,21 +413,21 @@ function renderTimeline(state: ArchiveState): string {
   ])];
   const routeSummary = selectedRoutes.length > 0
     ? selectedRoutes.map((id) => routeNames[id]).join("、")
-    : "尚未选择海外路线";
+    : "尚未选择角色线";
   const occupationSummary = selectedRoutes.map((route) => {
     const selected = state.choices[`occupation-${route}`];
     return occupations[route].find((item) => item.id === selected)?.title;
-  }).filter((title): title is string => Boolean(title)).join("、") || "职业选择尚未完成";
+  }).filter((title): title is string => Boolean(title)).join("、") || "角色选择尚未完成";
 
   return `
     <section class="migration-timeline" aria-labelledby="migration-timeline-title">
-      <h3 id="migration-timeline-title">个人迁徙年表</h3>
+      <h3 id="migration-timeline-title">你的学习路线</h3>
       <ol>
-        <li><time>806—820</time><div><strong>古云应官任洪州</strong><span>族谱中的中唐活动节点；其后裔在唐末继续南迁。</span></div></li>
-        <li><time>930—宋初</time><div><strong>古延绶入梅</strong><span>据族谱载，古延绶生于930年，后来被尊为梅州古氏开基祖。</span></div></li>
-        <li><time>988</time><div><strong>古成之登进士</strong><span>宋初科举记录成为梅州古氏的文化记忆。</span></div></li>
-        <li><time>近现代</time><div><strong>${escapeHtml(routeSummary)}</strong><span>复合人物路线：${escapeHtml(occupationSummary)}。这些是课堂分支，不是真实人物履历。</span></div></li>
-        <li><time>现在</time><div><strong>把空白留在空白处</strong><span>本次体验是复合叙事；真实姓名仍需族谱、档案与口述史互证。</span></div></li>
+        <li><time>第 1 站</time><div><strong>主链与代币</strong><span>Subtensor 是账本：登记参与者、接收权重、发行代币。</span></div></li>
+        <li><time>第 2 站</time><div><strong>子网与机制</strong><span>netuid 标识独立激励市场，任务由子网代码定义，不由链规定。</span></div></li>
+        <li><time>第 3 站</time><div><strong>${escapeHtml(routeSummary)}</strong><span>已体验角色：${escapeHtml(occupationSummary)}。矿工看注册与淘汰，验证者看质押与打分。</span></div></li>
+        <li><time>第 4 站</time><div><strong>排放与定价</strong><span>每个 tempo 分五份；alpha 与 AMM 决定子网的经济价值。</span></div></li>
+        <li><time>下一站</time><div><strong>选一个子网，跑一遍 btcli</strong><span>理解只是开始；真正的门槛是第一次注册。</span></div></li>
       </ol>
     </section>
   `;
@@ -455,3 +454,6 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 }
+
+
+

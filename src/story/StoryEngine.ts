@@ -16,7 +16,7 @@ import {
 } from "../content";
 import type { NodeStatus } from "./types";
 
-const routeIds: readonly RouteId[] = ["malaysia", "australia"];
+const routeIds: readonly RouteId[] = ["miner", "validation"];
 const evidenceKinds: readonly EvidenceKind[] = ["source", "context", "inference"];
 
 function isRoute(chapterId: ChapterId): chapterId is RouteId {
@@ -89,14 +89,16 @@ function isChapterUnlocked(state: StoryState, chapterId: ChapterId): boolean {
   if (state.view === "intro") return false;
 
   switch (chapterId) {
-    case "ancestral":
-    case "dock":
+    case "core":
+    case "subnet":
       return true;
-    case "malaysia":
-    case "australia":
-      return state.chapters.dock.complete;
-    case "archive":
+    case "miner":
+    case "validation":
+      return state.chapters.subnet.complete;
+    case "emission":
       return state.completedRoutes.length > 0;
+    case "archive":
+      return state.chapters.emission.complete;
     case "finale":
       return state.chapters.archive.complete;
   }
@@ -186,7 +188,7 @@ export function reduceStory(state: StoryState, action: StoryAction): StoryState 
       return refreshChapter({ ...state, order }, chapter.id);
     }
     case "CHOOSE_ROUTE": {
-      if (state.view !== "scene" || state.currentChapter !== "dock" || !state.chapters.dock.complete || !getChapter(action.route)) return state;
+      if (state.view !== "scene" || state.currentChapter !== "subnet" || !state.chapters.subnet.complete || !getChapter(action.route)) return state;
       return {
         ...state,
         currentChapter: action.route,
@@ -250,7 +252,7 @@ export function getNodeStatus(state: StoryState, nodeId: string): NodeStatus {
 }
 
 export function getJourneyEvidenceIds(state: Pick<StoryState, "evidence" | "route">): string[] {
-  const chapterIds: ChapterId[] = ["ancestral", "dock"];
+  const chapterIds: ChapterId[] = ["core", "subnet"];
   if (state.route) chapterIds.push(state.route);
   const allowed = new Set<string>();
   for (const chapterId of chapterIds) {
@@ -262,3 +264,4 @@ export function getJourneyEvidenceIds(state: Pick<StoryState, "evidence" | "rout
   }
   return state.evidence.filter((evidenceId) => allowed.has(evidenceId));
 }
+
