@@ -7,7 +7,22 @@
     <meta name="description" content="Bittensor 挖矿模拟器：用场景、热区与档案，一步步理解子网、矿工、验证者与排放机制。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%237d2e24'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='38' fill='%23f2d9a8'%3EB%3C/text%3E%3C/svg%3E" />
     <title>Bittensor Mining 模拟器｜子网·矿工·验证者·排放</title>
-  </head>
+      <style>
+      /* ── 深色科技风开场（覆盖原纸张风，仅作用于 intro 视图） ── */
+      #app[data-view="intro"] { background: #070d11; }
+      #app[data-view="intro"] .intro-view { position: relative; background: radial-gradient(ellipse at 50% 38%, #12241f 0%, #070d11 72%); color: #F3EAD6; }
+      #app[data-view="intro"] .intro-view::before { content: ""; position: absolute; inset: 0; background: url("/bittensor-mining-guide/assets/scenes/scene-01-core.jpg") center/cover no-repeat; opacity: .38; pointer-events: none; }
+      #app[data-view="intro"] .intro-card { position: relative; background: rgba(8, 18, 16, .84); border: 1px solid rgba(201, 162, 39, .45); border-radius: 14px; color: #F3EAD6; box-shadow: 0 30px 80px rgba(0, 0, 0, .65); backdrop-filter: blur(6px); }
+      #app[data-view="intro"] .intro-card .eyebrow { color: #C9A227; }
+      #app[data-view="intro"] .intro-card h1,
+      #app[data-view="intro"] #intro-title { color: #F3EAD6; }
+      #app[data-view="intro"] .intro-card p,
+      #app[data-view="intro"] .intro-lead { color: rgba(243, 234, 214, .88); }
+      #app[data-view="intro"] .intro-art span { color: rgba(201, 162, 39, .10); }
+      #app[data-view="intro"] .storage-status { color: rgba(243, 234, 214, .5); }
+      #app[data-view="intro"] .primary-button { background: #C9A227; color: #0d1a22; border: 0; }
+      #app[data-view="intro"] .primary-button:hover { background: #e0b73a; }
+    </style>  </head>
   <body>
     <div id="app" class="app-shell" data-view="intro">
       <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -95,5 +110,6 @@
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
+
 
 
