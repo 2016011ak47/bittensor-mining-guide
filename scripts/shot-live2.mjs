@@ -1,0 +1,36 @@
+const CDP = 9222;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const tabs = await (await fetch(`http://127.0.0.1:${CDP}/json`)).json();
+const t = tabs.find((x) => x.type === "page");
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+let id = 0;
+const pend = new Map();
+const send = (m, p = {}) => new Promise((res) => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method: m, params: p })); });
+const ev = async (e) => { const r = await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true }); return r.result?.value; };
+const fs = await import("node:fs");
+const shot = async (n) => { const s = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(`D:/DeepSeekherners/bittensor-guide/docs/live-${n}.png`, Buffer.from(s.data, "base64")); };
+await new Promise((r) => (ws.onopen = r));
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { pend.get(d.id)(d.result); pend.delete(d.id); } };
+await send("Runtime.enable");
+await send("Page.enable");
+// 沉浸版
+await send("Page.navigate", { url: "https://2016011ak47.github.io/bittensor-mining-guide/immersive.html" });
+await sleep(5000);
+await ev(`document.getElementById('startBtn')?.click()`);
+await sleep(4000);
+await shot("immersive-live");
+// 主站场景（官方图）
+await send("Page.navigate", { url: "https://2016011ak47.github.io/bittensor-mining-guide/" });
+await sleep(5000);
+await ev(`localStorage.clear()`);
+await send("Page.reload", { ignoreCache: true });
+await sleep(6000);
+await ev(`document.querySelector('[data-action="start"]')?.click()`);
+await sleep(1500);
+await ev(`document.querySelector('[data-node="core"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+await sleep(800);
+await ev(`document.querySelector('[data-action="enter-chapter"]')?.click()`);
+await sleep(2500);
+await shot("main-scene-live");
+console.log("截图完成");
+ws.close();

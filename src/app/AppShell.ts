@@ -23,23 +23,8 @@ import {
 } from "lucide";
 import samplePanoramaUrl from "../../assets/panoramas/songkou-sample.jpg?url";
 import samplePreviewUrl from "../../assets/illustrations/songkou-preview.svg?url";
-import dEcosystem from "../../assets/diagrams/Bittensor-ecosystem-top-level.svg?url";
-import dBlocks from "../../assets/diagrams/building-blocks-first.svg?url";
-import dKeys from "../../assets/diagrams/coldkey-hotkey-pairing.svg?url";
-import dIncentive from "../../assets/diagrams/components-of-incentive-mechanism.svg?url";
-import dBlock from "../../assets/diagrams/bittensor-block-diagram.svg?url";
-import dSubnet from "../../assets/diagrams/2-prompting-subnet-high-level.svg?url";
-import dCommit from "../../assets/diagrams/commit-reveal-v4.svg?url";
 
-const diagramUrls: Record<string, string> = {
-  "assets/diagrams/Bittensor-ecosystem-top-level.svg": dEcosystem,
-  "assets/diagrams/building-blocks-first.svg": dBlocks,
-  "assets/diagrams/coldkey-hotkey-pairing.svg": dKeys,
-  "assets/diagrams/components-of-incentive-mechanism.svg": dIncentive,
-  "assets/diagrams/bittensor-block-diagram.svg": dBlock,
-  "assets/diagrams/2-prompting-subnet-high-level.svg": dSubnet,
-  "assets/diagrams/commit-reveal-v4.svg": dCommit,
-};
+
 import { ArchivePanel } from "../archive/ArchivePanel";
 import {
   archiveEvidenceIds,
@@ -391,8 +376,8 @@ export class AppShell {
       const savedView = this.state.chapters[chapter.id].view;
       const sceneChapter = {
         ...chapter,
-        panoramaAsset: diagramUrls[chapter.panoramaAsset] ?? (chapter.panoramaAsset === "assets/panoramas/songkou-sample.jpg" ? samplePanoramaUrl : chapter.panoramaAsset),
-        previewAsset: diagramUrls[chapter.previewAsset] ?? (chapter.previewAsset === "assets/illustrations/songkou-preview.svg" ? samplePreviewUrl : chapter.previewAsset),
+        panoramaAsset: (chapter.panoramaAsset === "assets/panoramas/songkou-sample.jpg" ? samplePanoramaUrl : chapter.panoramaAsset),
+        previewAsset: (chapter.previewAsset === "assets/illustrations/songkou-preview.svg" ? samplePreviewUrl : chapter.previewAsset),
       };
       void this.panorama.setScene(sceneChapter, [...getChapterHotspots(chapter.id)], savedView).catch(() => {
         this.showToast("场景未能载入，请使用热点清单继续。");
@@ -785,6 +770,8 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 }
+
+
 
 
 

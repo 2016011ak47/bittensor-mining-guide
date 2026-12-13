@@ -2,13 +2,13 @@ import { archiveEvidenceIds } from "./evidence";
 import type { ChapterDefinition, OccupationDefinition, RouteId } from "./types";
 
 // 场景图使用 Bittensor 官方文档仓库的架构图（latent-to/developer-docs，MIT 许可）
-const dEcosystem = "assets/diagrams/Bittensor-ecosystem-top-level.svg";
-const dBlocks = "assets/diagrams/building-blocks-first.svg";
-const dKeys = "assets/diagrams/coldkey-hotkey-pairing.svg";
-const dIncentive = "assets/diagrams/components-of-incentive-mechanism.svg";
-const dBlock = "assets/diagrams/bittensor-block-diagram.svg";
-const dSubnet = "assets/diagrams/2-prompting-subnet-high-level.svg";
-const dCommit = "assets/diagrams/commit-reveal-v4.svg";
+const sCore = "assets/scenes/scene-01-core.jpg";
+const sSubnet = "assets/scenes/scene-02-subnet.jpg";
+const sMiner = "assets/scenes/scene-03-miner.jpg";
+const sValidator = "assets/scenes/scene-04-validator.jpg";
+const sEmission = "assets/scenes/scene-05-emission.jpg";
+const sFinale = "assets/scenes/scene-05-emission.jpg";
+const sArchive = "assets/scenes/scene-05-emission.jpg";
 
 export const chapters: ChapterDefinition[] = [
   {
@@ -20,8 +20,8 @@ export const chapters: ChapterDefinition[] = [
       "你站在 Bittensor 的主链大厅。这里不生产 AI 结果，只做三件事：登记参与者、接收权重、发行代币。要弄清挖矿，先要分清主链与子网——主链是账本，子网才是干活的市场。",
     prompt: "点亮大厅里的三处线索：Subtensor、TAO 与子网 owner，弄清楚谁在管规则。",
     mapNodeId: "core",
-    panoramaAsset: dEcosystem,
-    previewAsset: dEcosystem,
+    panoramaAsset: sCore,
+    previewAsset: sCore,
     initialView: { yaw: 0, pitch: 0, hfov: 96 },
     hotspotIds: ["core-subtensor", "core-tao", "core-owner"],
     completion: { type: "investigate", required: ["core-subtensor", "core-tao", "core-owner"] },
@@ -35,8 +35,8 @@ export const chapters: ChapterDefinition[] = [
       "走进子网集群，每个舱体是一张 netuid。每个子网自己定义矿工要交什么、验证者怎么打分、奖励怎么分。链不规定任务，任务写在子网代码里——这是 Bittensor 与「跑显卡挖矿」最大的区别。",
     prompt: "找到 netuid、子网机制与 immunity 三条线索，然后选择你的角色。",
     mapNodeId: "subnet",
-    panoramaAsset: dBlocks,
-    previewAsset: dBlocks,
+    panoramaAsset: sSubnet,
+    previewAsset: sSubnet,
     initialView: { yaw: 0, pitch: 0, hfov: 90 },
     hotspotIds: ["sn-netuid", "sn-mechanism", "sn-immunity"],
     completion: { type: "investigate", required: ["sn-netuid", "sn-mechanism", "sn-immunity"] },
@@ -50,8 +50,8 @@ export const chapters: ChapterDefinition[] = [
       "你选择做矿工。注册要付浮动的燃烧费，hotkey 是你的工牌，axon 是验证者找你的门牌。产出不好就会被淘汰——链不区分矿工和验证者，赚得最少的人先出局。",
     prompt: "调查注册燃烧、hotkey、axon 与淘汰机制，走完矿工的第一天。",
     mapNodeId: "miner",
-    panoramaAsset: dKeys,
-    previewAsset: dKeys,
+    panoramaAsset: sMiner,
+    previewAsset: sMiner,
     initialView: { yaw: -30, pitch: 0, hfov: 90 },
     hotspotIds: ["mi-register", "mi-hotkey", "mi-axon", "mi-evict"],
     completion: { type: "investigate", required: ["mi-register", "mi-hotkey", "mi-axon", "mi-evict"] },
@@ -65,8 +65,8 @@ export const chapters: ChapterDefinition[] = [
       "你选择做验证者。质押够多才拿到许可证，每个 tempo 要把对矿工的打分提交上链。Yuma 会把你的评分和别人的评分按质押加权汇总——你的收益取决于你和共识的一致程度，而不是「你觉得自己判断对了」。",
     prompt: "调查 validator permit、set_weights、质押加权与 Yuma，理解打分的经济后果。",
     mapNodeId: "validation",
-    panoramaAsset: dIncentive,
-    previewAsset: dIncentive,
+    panoramaAsset: sValidator,
+    previewAsset: sValidator,
     initialView: { yaw: 30, pitch: 0, hfov: 90 },
     hotspotIds: ["va-permit", "va-weights", "va-stake", "va-yuma"],
     completion: { type: "investigate", required: ["va-permit", "va-weights", "va-stake", "va-yuma"] },
@@ -80,8 +80,8 @@ export const chapters: ChapterDefinition[] = [
       "最后你来到排放舱。每个 tempo，子网把累积的 alpha 拆成 burn、recycle、owner、validator、miner 五份。V440 之后注册子网的成本降向交易费——入口更便宜，但点位只是起点，不是收入流。",
     prompt: "调查 tempo、per-tempo split、alpha/AMM 与 V440，看懂收益从哪来。",
     mapNodeId: "emission",
-    panoramaAsset: dBlock,
-    previewAsset: dBlock,
+    panoramaAsset: sEmission,
+    previewAsset: sEmission,
     initialView: { yaw: 0, pitch: 0, hfov: 90 },
     hotspotIds: ["em-tempo", "em-split", "em-alpha", "em-v440"],
     completion: { type: "investigate", required: ["em-tempo", "em-split", "em-alpha", "em-v440"] },
@@ -95,8 +95,8 @@ export const chapters: ChapterDefinition[] = [
       "一路走来，你听到不少关于挖矿的说法。有的是官方文档原文，有的只是社区实践，有的只是合理推断。把它们分开，你才算真的懂了——这也是判断一个子网值不值得进的方法。",
     prompt: "把五张说法卡分进三个抽屉：官方文档 / 社区实践 / 合理推断。",
     mapNodeId: "archive",
-    panoramaAsset: dCommit,
-    previewAsset: dCommit,
+    panoramaAsset: sArchive,
+    previewAsset: sArchive,
     initialView: { yaw: 0, pitch: 0, hfov: 90 },
     hotspotIds: [],
     completion: { type: "classify", required: [...archiveEvidenceIds] },
@@ -110,8 +110,8 @@ export const chapters: ChapterDefinition[] = [
       "你走完了主链、子网、角色与排放。真正的下一步不是背名词，而是选一个子网、读它的机制代码、跑一遍 btcli。Bittensor 的门槛从来不是概念，而是「第一次注册」。",
     prompt: "带走你的结论，也可以回到子网集群走另一条角色线。",
     mapNodeId: "finale",
-    panoramaAsset: dSubnet,
-    previewAsset: dSubnet,
+    panoramaAsset: sFinale,
+    previewAsset: sFinale,
     initialView: { yaw: 0, pitch: 0, hfov: 90 },
     hotspotIds: [],
     completion: { type: "read", required: [] },
@@ -152,3 +152,4 @@ export const occupations: Record<RouteId, OccupationDefinition[]> = {
     },
   ],
 };
+

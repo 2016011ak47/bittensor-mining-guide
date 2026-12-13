@@ -1,16 +1,18 @@
 import type { ChapterDefinition, ChapterId, HotspotDefinition, ViewAngle } from "../content/types";
-import { PannellumAdapter } from "./PannellumAdapter";
 import type { PannellumLoader, PanoramaViewCallbacks } from "./types";
 
+/**
+ * 场景视图：本项目使用概念插画与官方架构图（非全景照片），
+ * 因此直接用静态图 + 等价热点清单渲染，不加载 Pannellum。
+ * 保留 setView / getView 接口，以兼容存档中的视角字段。
+ */
 export class PanoramaView {
   private readonly root: HTMLElement;
   private readonly stage: HTMLElement;
   private readonly savedViews = new Map<ChapterId, ViewAngle>();
-  private adapter: PannellumAdapter | null = null;
   private chapter: ChapterDefinition | null = null;
   private hotspots: HotspotDefinition[] = [];
   private currentView: ViewAngle | null = null;
-  private generation = 0;
   private destroyed = false;
 
   private readonly handleClick = (event: Event): void => {
@@ -23,7 +25,7 @@ export class PanoramaView {
   constructor(
     private readonly container: HTMLElement,
     private readonly callbacks: PanoramaViewCallbacks,
-    private readonly loadViewer?: PannellumLoader,
+    _loadViewer?: PannellumLoader,
   ) {
     const document = container.ownerDocument;
     this.root = document.createElement("section");
@@ -41,10 +43,7 @@ export class PanoramaView {
     savedView?: ViewAngle,
   ): Promise<void> {
     if (this.destroyed) return;
-    const generation = ++this.generation;
     this.saveCurrentView();
-    this.adapter?.destroy();
-    this.adapter = null;
     this.chapter = chapter;
     this.hotspots = hotspots;
     this.currentView = { ...(savedView ?? this.savedViews.get(chapter.id) ?? chapter.initialView) };
@@ -53,52 +52,24 @@ export class PanoramaView {
     viewerHost.className = "pannellum-host";
     this.stage.replaceChildren(viewerHost);
 
-    // 架构图模式：官方 SVG 架构图不是全景图，直接渲染为静态图 + 等价热点清单
-    const pano = chapter.panoramaAsset.toLowerCase();
-    if (pano.includes("svg")) {
-      this.showFallback(chapter, this.hotspots, "diagram");
-      return;
-    }
-
-    const adapter = await PannellumAdapter.create({
-      container: viewerHost,
-      panorama: chapter.panoramaAsset,
-      initialView: this.currentView,
-      hotspots,
-      onHotspot: this.callbacks.onHotspot,
-      onFallback: (error) => {
-        if (this.destroyed || generation !== this.generation) return;
-        this.adapter = null;
-        this.showFallback(chapter, this.hotspots);
-        this.callbacks.onFallback?.(chapter.id, error);
-      },
-    }, this.loadViewer);
-
-    if (this.destroyed || generation !== this.generation) {
-      adapter?.destroy();
-      return;
-    }
-    this.adapter = adapter;
+    const isDiagram = chapter.panoramaAsset.toLowerCase().includes("svg");
+    this.showFallback(chapter, this.hotspots, isDiagram ? "diagram" : "scene");
   }
 
   getView(): ViewAngle | null {
-    const view = this.adapter?.getView() ?? this.currentView;
+    const view = this.currentView;
     return view ? { ...view } : null;
   }
 
   setView(view: ViewAngle): void {
     if (this.destroyed || !this.chapter) return;
     this.currentView = { ...view };
-    this.adapter?.setView(view);
   }
 
   destroy(): void {
     if (this.destroyed) return;
     this.saveCurrentView();
     this.destroyed = true;
-    ++this.generation;
-    this.adapter?.destroy();
-    this.adapter = null;
     this.root.removeEventListener("click", this.handleClick);
     this.container.replaceChildren();
     this.chapter = null;
@@ -111,7 +82,7 @@ export class PanoramaView {
     if (view) this.savedViews.set(this.chapter.id, view);
   }
 
-  private showFallback(chapter: ChapterDefinition, hotspots: HotspotDefinition[], mode: "diagram" | "fallback" = "fallback"): void {
+  private showFallback(chapter: ChapterDefinition, hotspots: HotspotDefinition[], mode: "diagram" | "fallback" | "scene" = "fallback"): void {
     const document = this.root.ownerDocument;
     const figure = document.createElement("figure");
     figure.className = "panorama-fallback";
@@ -120,18 +91,18 @@ export class PanoramaView {
     image.src = chapter.previewAsset;
     image.alt = mode === "diagram"
       ? `${chapter.title}：Bittensor 官方架构图`
-      : `${chapter.title}静态预览，场景示意，艺术复原`;
+      : `${chapter.title}：概念场景插画（非实拍）`;
     const caption = document.createElement("figcaption");
-    caption.textContent = mode === "diagram" ? "Bittensor 官方架构图 · 来源：developer-docs" : "场景示意 · 艺术复原";
+    caption.textContent = mode === "diagram" ? "Bittensor 官方架构图 · 来源：developer-docs" : "概念场景 · AI 插画（非实拍）";
     const explanation = document.createElement("p");
     explanation.textContent = mode === "diagram"
       ? "这是官方文档仓库中的架构图，不是全景照片。请通过下方清单打开概念卡。"
-      : "全景不可用，已显示静态预览。可通过等价热点清单继续调查。";
+      : "这是概念示意插画，不是实拍场景。请通过下方清单打开概念卡，每张卡都标注了官方文档来源。";
     figure.append(image, caption, explanation);
 
     const list = document.createElement("ul");
     list.className = "panorama-hotspot-list";
-    list.setAttribute("aria-label", `${chapter.title}热点清单`);
+    list.setAttribute("aria-label", `${chapter.title}概念清单`);
     for (const hotspot of hotspots) {
       const item = document.createElement("li");
       const button = document.createElement("button");
@@ -145,3 +116,4 @@ export class PanoramaView {
     this.stage.replaceChildren(figure, list);
   }
 }
+
