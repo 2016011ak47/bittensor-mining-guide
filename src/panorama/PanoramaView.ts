@@ -53,6 +53,13 @@ export class PanoramaView {
     viewerHost.className = "pannellum-host";
     this.stage.replaceChildren(viewerHost);
 
+    // 架构图模式：官方 SVG 架构图不是全景图，直接渲染为静态图 + 等价热点清单
+    const pano = chapter.panoramaAsset.toLowerCase();
+    if (pano.includes("svg")) {
+      this.showFallback(chapter, this.hotspots, "diagram");
+      return;
+    }
+
     const adapter = await PannellumAdapter.create({
       container: viewerHost,
       panorama: chapter.panoramaAsset,
@@ -104,18 +111,22 @@ export class PanoramaView {
     if (view) this.savedViews.set(this.chapter.id, view);
   }
 
-  private showFallback(chapter: ChapterDefinition, hotspots: HotspotDefinition[]): void {
+  private showFallback(chapter: ChapterDefinition, hotspots: HotspotDefinition[], mode: "diagram" | "fallback" = "fallback"): void {
     const document = this.root.ownerDocument;
     const figure = document.createElement("figure");
     figure.className = "panorama-fallback";
 
     const image = document.createElement("img");
     image.src = chapter.previewAsset;
-    image.alt = `${chapter.title}静态预览，场景示意，艺术复原`;
+    image.alt = mode === "diagram"
+      ? `${chapter.title}：Bittensor 官方架构图`
+      : `${chapter.title}静态预览，场景示意，艺术复原`;
     const caption = document.createElement("figcaption");
-    caption.textContent = "场景示意 · 艺术复原";
+    caption.textContent = mode === "diagram" ? "Bittensor 官方架构图 · 来源：developer-docs" : "场景示意 · 艺术复原";
     const explanation = document.createElement("p");
-    explanation.textContent = "全景不可用，已显示静态预览。可通过等价热点清单继续调查。";
+    explanation.textContent = mode === "diagram"
+      ? "这是官方文档仓库中的架构图，不是全景照片。请通过下方清单打开概念卡。"
+      : "全景不可用，已显示静态预览。可通过等价热点清单继续调查。";
     figure.append(image, caption, explanation);
 
     const list = document.createElement("ul");

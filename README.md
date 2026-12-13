@@ -62,9 +62,16 @@ npm run build    # 构建单文件（dist/index.html）
 
 ## 素材与来源
 
-- 概念内容来自 Bittensor 官方文档（network / emissions / mining / burn / V440）与开发者文档，逐条标注在概念卡内
-- 场景画面为**概念示意**，不是真实机房照片
-- 工程骨架改造自作者此前的交互课件《古舟渡海》（客家史），沿用其游戏化状态机与无障碍设计
+- **场景图**：Bittensor 官方文档仓库 [latent-to/developer-docs](https://github.com/latent-to/developer-docs) 的架构图（`static/img/docs/*.svg`，MIT 许可）：
+  - `Bittensor-ecosystem-top-level.svg`（生态总览）
+  - `building-blocks-first.svg`（构建模块）
+  - `coldkey-hotkey-pairing.svg`（密钥配对）
+  - `components-of-incentive-mechanism.svg`（激励机制组件）
+  - `bittensor-block-diagram.svg`（区块图）
+  - `2-prompting-subnet-high-level.svg`（子网高层图）
+  - `commit-reveal-v4.svg`（commit-reveal）
+- **概念内容**：Bittensor 官方文档（network / emissions / mining / burn / V440）与开发者文档，逐条标注在概念卡内
+- **工程骨架**：改造自作者此前的交互课件《古舟渡海》（客家史），沿用其游戏化状态机与无障碍设计
 
 ## 已知边界（诚实说明）
 
