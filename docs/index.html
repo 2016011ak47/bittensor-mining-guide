@@ -21,7 +21,24 @@
       #app[data-view="intro"] .storage-status { color: rgba(243, 234, 214, .5); }
       #app[data-view="intro"] .primary-button { background: #C9A227; color: #0d1a22; border: 0; }
       #app[data-view="intro"] .primary-button:hover { background: #e0b73a; }
-    </style>    <script type="module" crossorigin>var TA=Object.defineProperty;var YA=(t,A,e)=>A in t?TA(t,A,{enumerable:!0,configurable:!0,writable:!0,value:e}):t[A]=e;var n=(t,A,e)=>YA(t,typeof A!="symbol"?A+"":A,e);(function(){const A=document.createElement("link").relList;if(A&&A.supports&&A.supports("modulepreload"))return;for(const q of document.querySelectorAll('link[rel="modulepreload"]'))i(q);new MutationObserver(q=>{for(const s of q)if(s.type==="childList")for(const V of s.addedNodes)V.tagName==="LINK"&&V.rel==="modulepreload"&&i(V)}).observe(document,{childList:!0,subtree:!0});function e(q){const s={};return q.integrity&&(s.integrity=q.integrity),q.referrerPolicy&&(s.referrerPolicy=q.referrerPolicy),q.crossOrigin==="use-credentials"?s.credentials="include":q.crossOrigin==="anonymous"?s.credentials="omit":s.credentials="same-origin",s}function i(q){if(q.ep)return;q.ep=!0;const s=e(q);fetch(q.href,s)}})();/**
+    </style>        /* ── 概念地图：深色科技风 ── */
+      #app[data-view="map"] .map-view { background: #070d11; }
+      #app[data-view="map"] .migration-map { background: #070d11; color: #F3EAD6; }
+      #app[data-view="map"] .migration-map-canvas { background: #0a1712 !important; border-color: rgba(201,162,39,.25) !important; }
+      #app[data-view="map"] .migration-map-svg path { fill: #12312a !important; stroke: #2b5a4e !important; opacity: .9; }
+      #app[data-view="map"] .migration-map-svg text { fill: #F3EAD6 !important; }
+      #app[data-view="map"] .migration-map-svg line,
+      #app[data-view="map"] .migration-map-svg path[stroke-dasharray] { stroke: #C9A227 !important; }
+      #app[data-view="map"] .migration-map-preview,
+      #app[data-view="map"] .migration-map-locations,
+      #app[data-view="map"] .migration-map-heading { background: rgba(8,18,16,.88); color: #F3EAD6; border-color: rgba(201,162,39,.35); }
+      #app[data-view="map"] .migration-map-preview h3,
+      #app[data-view="map"] .migration-map-locations h2,
+      #app[data-view="map"] .migration-map-heading h2,
+      #app[data-view="map"] .migration-map-heading h1 { color: #F3EAD6; }
+      #app[data-view="map"] .migration-map-canvas button { background: rgba(8,18,16,.8); color: #F3EAD6; border-color: rgba(201,162,39,.35); }
+      #app[data-view="map"] .migration-map-node text { fill: #F3EAD6 !important; }
+      #app[data-view="map"] .migration-map-locations button { color: #F3EAD6; border-color: rgba(201,162,39,.25); }    <script type="module" crossorigin>var TA=Object.defineProperty;var YA=(t,A,e)=>A in t?TA(t,A,{enumerable:!0,configurable:!0,writable:!0,value:e}):t[A]=e;var n=(t,A,e)=>YA(t,typeof A!="symbol"?A+"":A,e);(function(){const A=document.createElement("link").relList;if(A&&A.supports&&A.supports("modulepreload"))return;for(const q of document.querySelectorAll('link[rel="modulepreload"]'))i(q);new MutationObserver(q=>{for(const s of q)if(s.type==="childList")for(const V of s.addedNodes)V.tagName==="LINK"&&V.rel==="modulepreload"&&i(V)}).observe(document,{childList:!0,subtree:!0});function e(q){const s={};return q.integrity&&(s.integrity=q.integrity),q.referrerPolicy&&(s.referrerPolicy=q.referrerPolicy),q.crossOrigin==="use-credentials"?s.credentials="include":q.crossOrigin==="anonymous"?s.credentials="omit":s.credentials="same-origin",s}function i(q){if(q.ep)return;q.ep=!0;const s=e(q);fetch(q.href,s)}})();/**
  * @license lucide v0.468.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -402,6 +419,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     </div>
   </body>
 </html>
+
 
 
 
