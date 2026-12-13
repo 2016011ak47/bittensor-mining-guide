@@ -135,9 +135,9 @@
 
 .panorama-fallback { position: absolute; inset: 0; margin: 0; overflow: auto; background: var(--pine); }
 .panorama-fallback img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.panorama-fallback figcaption, .panorama-fallback p { position: absolute; left: 16px; right: 16px; padding: 8px 12px; color: white; background: rgba(15, 35, 29, 0.85); }
-.panorama-fallback figcaption { top: 50px; }
-.panorama-fallback p { top: 90px; }
+.panorama-fallback figcaption, .panorama-fallback p { position: absolute; left: 16px; bottom: 16px; width: auto; max-width: 60%; padding: 6px 12px; color: white; background: rgba(15, 35, 29, 0.8); border-radius: 999px; font-size: 13px; }
+.panorama-fallback figcaption { bottom: 56px; }
+.panorama-fallback p { display: none; }
 .panorama-hotspot-list { position: absolute; z-index: 4; right: 16px; bottom: 120px; display: grid; gap: 6px; margin: 0; padding: 10px; list-style: none; background: var(--paper-light); }
 
 .finale-view { min-height: calc(100dvh - var(--header-height)); padding: 42px 24px; background: linear-gradient(rgba(238,229,209,.92), rgba(238,229,209,.92)), repeating-linear-gradient(90deg, transparent 0 4px, rgba(23,62,53,.03) 4px 5px); }
@@ -267,3 +267,4 @@
   .map-view { padding: 10px; }
   .migration-map-preview, .migration-map-locations { padding: 14px; }
 }
+
