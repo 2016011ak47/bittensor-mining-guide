@@ -2,13 +2,13 @@ import { archiveEvidenceIds } from "./evidence";
 import type { ChapterDefinition, OccupationDefinition, RouteId } from "./types";
 
 // 场景图使用 Bittensor 官方文档仓库的架构图（latent-to/developer-docs，MIT 许可）
-const sCore = "assets/scenes/scene-01-core.jpg";
-const sSubnet = "assets/scenes/scene-02-subnet.jpg";
-const sMiner = "assets/scenes/scene-03-miner.jpg";
-const sValidator = "assets/scenes/scene-04-validator.jpg";
-const sEmission = "assets/scenes/scene-05-emission.jpg";
-const sFinale = "assets/scenes/scene-05-emission.jpg";
-const sArchive = "assets/scenes/scene-05-emission.jpg";
+const sCore = "/bittensor-mining-guide/assets/scenes/scene-01-core.jpg";
+const sSubnet = "/bittensor-mining-guide/assets/scenes/scene-02-subnet.jpg";
+const sMiner = "/bittensor-mining-guide/assets/scenes/scene-03-miner.jpg";
+const sValidator = "/bittensor-mining-guide/assets/scenes/scene-04-validator.jpg";
+const sEmission = "/bittensor-mining-guide/assets/scenes/scene-05-emission.jpg";
+const sFinale = "/bittensor-mining-guide/assets/scenes/scene-05-emission.jpg";
+const sArchive = "/bittensor-mining-guide/assets/scenes/scene-05-emission.jpg";
 
 export const chapters: ChapterDefinition[] = [
   {
@@ -152,4 +152,5 @@ export const occupations: Record<RouteId, OccupationDefinition[]> = {
     },
   ],
 };
+
 

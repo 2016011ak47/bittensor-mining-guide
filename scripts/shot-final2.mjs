@@ -1,0 +1,47 @@
+const CDP = 9222;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const tabs = await (await fetch(`http://127.0.0.1:${CDP}/json`)).json();
+const t = tabs.find((x) => x.type === "page");
+const ws = new WebSocket(t.webSocketDebuggerUrl);
+let id = 0;
+const pend = new Map();
+const send = (m, p = {}) => new Promise((res) => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method: m, params: p })); });
+const ev = async (e) => { const r = await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true }); return r.result?.value; };
+const fs = await import("node:fs");
+await new Promise((r) => (ws.onopen = r));
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pend.has(d.id)) { pend.get(d.id)(d.result); pend.delete(d.id); } };
+await send("Runtime.enable");
+await send("Page.enable");
+await send("Page.navigate", { url: "https://2016011ak47.github.io/bittensor-mining-guide/" });
+await sleep(8000);
+console.log("view:", await ev(`document.querySelector('#app')?.dataset.view`));
+console.log("有存档:", await ev(`!!localStorage.getItem('guzhou-duhai-save-v1') || Object.keys(localStorage).join(',')`));
+await ev(`localStorage.clear()`);
+await send("Page.reload", { ignoreCache: true });
+await sleep(8000);
+console.log("reload 后 view:", await ev(`document.querySelector('#app')?.dataset.view`));
+console.log("start 按钮:", await ev(`!!document.querySelector('[data-action="start"]')`));
+await ev(`document.querySelector('[data-action="start"]')?.click()`);
+await sleep(2500);
+console.log("点击后 view:", await ev(`document.querySelector('#app')?.dataset.view`));
+// 若出现确认弹窗，点确认重启
+const confirmVisible = await ev(`!document.querySelector('#restart-confirmation')?.hidden`);
+if (confirmVisible) {
+  console.log("出现重开确认框，点清除");
+  await ev(`document.querySelector('[data-action="confirm-restart"]')?.click()`);
+  await sleep(2500);
+  await ev(`document.querySelector('[data-action="start"]')?.click()`);
+  await sleep(2500);
+}
+console.log("再次 view:", await ev(`document.querySelector('#app')?.dataset.view`));
+await ev(`document.querySelector('[data-node="core"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
+await sleep(1200);
+await ev(`document.querySelector('[data-action="enter-chapter"]')?.click()`);
+await sleep(3500);
+console.log("场景 view:", await ev(`document.querySelector('#app')?.dataset.view`));
+console.log("场景图 src:", await ev(`document.querySelector('.panorama-fallback img')?.getAttribute('src')`));
+console.log("热点数:", await ev(`document.querySelectorAll('[data-hotspot-id]').length`));
+const s = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync("D:/DeepSeekherners/bittensor-guide/docs/live-scene-final2.png", Buffer.from(s.data, "base64"));
+console.log("截图完成");
+ws.close();
