@@ -78,3 +78,4 @@ npm run build    # 构建单文件（dist/index.html）
 - 未连接 Bittensor 测试网（下一版：btcli 注册 + 真实权重提交）
 - 场景为 2D 概念图 + 静态示意，非 360° 实景
 - 内容为教学简化，具体参数以官方文档为准
+

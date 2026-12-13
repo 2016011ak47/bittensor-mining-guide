@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bittensor Mining · 沉浸叙事版</title>
+<style>
+  :root{ --gold:#C9A227; --teal:#0f2a24; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#070d11;color:#F3EAD6;
+    font-family:"Songti SC","SimSun","Noto Serif SC",serif;-webkit-tap-highlight-color:transparent}
+  #view{position:fixed;inset:0;overflow:hidden;background:#070d11;cursor:grab}
+  #view.dragging{cursor:grabbing}
+  #bgimg{position:absolute;left:50%;top:50%;width:136%;height:136%;object-fit:cover;
+    transform:translate(-50%,-50%);transition:transform .35s ease-out;will-change:transform;
+    filter:saturate(.95) contrast(1.03)}
+  #bgimg.kb{animation:kenburns 22s ease-in-out infinite alternate;transition:none}
+  @keyframes kenburns{0%{transform:translate(-52%,-50%) scale(1.02)}100%{transform:translate(-48%,-50%) scale(1.12)}}
+  #veil{position:fixed;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(5,10,14,.62) 0%,rgba(5,10,14,.05) 28%,rgba(5,10,14,.28) 62%,rgba(5,10,14,.95) 100%)}
+  #hud{position:fixed;top:0;left:0;right:0;padding:14px 18px;display:flex;justify-content:space-between;
+    align-items:flex-start;z-index:20;pointer-events:none}
+  #hud > div{pointer-events:auto}
+  .chip{display:inline-block;background:rgba(8,15,20,.7);border:1px solid rgba(201,162,39,.45);
+    border-radius:20px;padding:6px 14px;font-size:14px;letter-spacing:.05em;margin:0 6px 6px 0}
+  .chip.gold{color:var(--gold);border-color:rgba(201,162,39,.8)}
+  .chip a{color:inherit;text-decoration:none}
+  #panel{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(900px,100vw);padding:0 20px 24px;z-index:30}
+  #who{font-size:14px;letter-spacing:.2em;color:var(--gold);margin-bottom:8px;text-shadow:0 2px 8px #000}
+  #text{font-size:clamp(18px,2vw,24px);line-height:1.8;min-height:3.2em;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+  #tip{font-size:13px;color:rgba(243,234,214,.5);text-align:right;margin-top:6px}
+  #choices{margin-top:14px;display:none}
+  #choices.on{display:block}
+  .choice{display:block;width:100%;text-align:left;margin:8px 0;padding:13px 18px;cursor:pointer;
+    background:rgba(8,16,21,.86);border:1px solid rgba(201,162,39,.5);border-radius:10px;
+    color:#F3EAD6;font-family:inherit;font-size:clamp(16px,1.6vw,20px);line-height:1.5;transition:.16s}
+  .choice:hover{border-color:var(--gold);background:rgba(201,162,39,.18);transform:translateX(3px)}
+  .choice small{display:block;color:rgba(201,162,39,.8);font-size:13px;margin-top:4px}
+  #toast{position:fixed;right:18px;bottom:24px;z-index:28;display:none;max-width:320px;
+    background:rgba(201,162,39,.16);border:1px solid rgba(201,162,39,.6);border-radius:10px;padding:12px 16px;font-size:14px}
+  #toast.on{display:block}
+  #toast b{color:var(--gold)}
+  #ending{position:fixed;inset:0;z-index:40;display:none;overflow:auto;padding:56px 6vw;background:rgba(5,10,14,.97)}
+  #ending.on{display:block}
+  h2{font-size:clamp(26px,3.2vw,38px);color:var(--gold);letter-spacing:.1em;margin-bottom:12px}
+  .note{font-size:16px;line-height:1.85;color:rgba(243,234,214,.9);margin-bottom:16px}
+  .src{font-size:13px;color:rgba(201,162,39,.85);margin-bottom:24px}
+  .stat{display:flex;gap:26px;flex-wrap:wrap;margin:20px 0 26px}
+  .stat b{display:block;font-size:24px;color:var(--gold)}
+  button.act{background:var(--gold);color:#0d1a22;border:0;border-radius:8px;padding:12px 26px;font-size:16px;cursor:pointer;font-family:inherit}
+  #start{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 45%, #14222a, #05090c);text-align:center;padding:0 8vw}
+  #start h1{font-size:clamp(28px,5vw,54px);letter-spacing:.14em;font-weight:400;line-height:1.5}
+  #start h1 em{font-style:normal;color:var(--gold)}
+  #start p{margin-top:20px;font-size:clamp(15px,1.5vw,19px);color:rgba(243,234,214,.75);line-height:2}
+  #start button{margin-top:34px;background:var(--gold);color:#0d1a22;border:0;border-radius:30px;padding:15px 44px;font-size:18px;letter-spacing:.12em;cursor:pointer}
+  #start .t{margin-top:18px;font-size:13px;color:rgba(243,234,214,.45)}
+  #driftHint{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:15;pointer-events:none;
+    font-size:14px;color:rgba(243,234,214,.7);letter-spacing:.08em;text-shadow:0 2px 8px #000;animation:fadeOut 5s forwards}
+  @keyframes fadeOut{0%,55%{opacity:1}100%{opacity:0}}
+  @supports (height: 100dvh){ html,body{height:100dvh} }
+  @media (max-width: 640px){
+    #hud{padding:calc(8px + env(safe-area-inset-top, 0px)) 10px 8px}
+    .chip{font-size:12px;padding:5px 10px;margin:0 4px 4px 0}
+    #panel{padding:0 12px calc(14px + env(safe-area-inset-bottom, 0px));max-height:64vh;overflow-y:auto}
+    #text{font-size:clamp(16px,4.4vw,19px);line-height:1.65;min-height:2.4em}
+    #start h1{font-size:clamp(24px,7.4vw,34px)}
+    #start p{font-size:clamp(13px,3.6vw,15px)}
+    .choice{font-size:15px;padding:11px 13px}
+  }
+</style>
+</head>
+<body>
+<div id="view"><img id="bgimg" alt=""></div>
+<div id="veil"></div>
+<div id="driftHint">按住画面拖动，看左右两侧</div>
+<div id="hud">
+  <div><span class="chip" id="actChip">第一幕</span></div>
+  <div><span class="chip gold" id="noteChip">见闻 0</span><span class="chip"><a href="./index.html">← 完整交互版</a></span></div>
+</div>
+<div id="panel">
+  <div id="who">旁白</div>
+  <div id="text"></div>
+  <div id="tip">点击继续 ▶</div>
+  <div id="choices"></div>
+</div>
+<div id="toast"></div>
+<div id="ending"><h2 id="endTitle">结局</h2><div class="note" id="endText"></div><div class="stat" id="endStats"></div><div class="src" id="endSrc"></div><button class="act" id="again">再走一遍</button></div>
+<div id="start">
+  <h1>一条链，<em>128 个子网</em>。<br>矿工在这里换饭吃。</h1>
+  <p>主链 → 子网 → 矿工 / 验证者 → 排放。<br>每一幕都是一个大场景，可以按住拖动往两边看。</p>
+  <button id="startBtn">开始</button>
+  <div class="t">场景为 AI 绘制的概念插画（非实拍）· 概念均标注官方文档来源</div>
+</div>
+<script>
+const SCENES = {
+  core:   { img: "assets/scenes/scene-01-core.jpg",      act: "第一幕 · 主链大厅" },
+  subnet: { img: "assets/scenes/scene-02-subnet.jpg",    act: "第二幕 · 子网集群" },
+  miner:  { img: "assets/scenes/scene-03-miner.jpg",     act: "第三幕 · 矿工线" },
+  validator:{ img: "assets/scenes/scene-04-validator.jpg", act: "第三幕 · 验证者线" },
+  emission:{ img: "assets/scenes/scene-05-emission.jpg", act: "第四幕 · 排放舱" }
+};
+const CARDS = {
+  core: [
+    { t: "Subtensor 主链", d: "主链是账本：登记参与者、接收权重、发行代币。它不生产 AI 结果，任务市场在子网里。", s: "来源：Bittensor 官方文档「The Network」" },
+    { t: "TAO", d: "网络的基础代币，用于质押、注册与排放计价。", s: "来源：官方「Emissions」文档" },
+    { t: "子网 owner", d: "owner 定义机制：任务、评分方式、per-tempo 分配参数。机制设计得好不好，决定子网能不能活。", s: "来源：官方 per-tempo split 说明" }
+  ],
+  subnet: [
+    { t: "netuid", d: "每个子网有唯一整数编号，注册、权重、排放都以它为作用域。", s: "来源：官方文档" },
+    { t: "子网机制", d: "矿工要产出什么、验证者怎么评分，由子网代码定义，不由链规定。", s: "来源：官方「Mining」文档" },
+    { t: "immunity", d: "新注册的 key 有免疫期；之后按排放排名决定去留——赚得最少的人先出局。", s: "来源：官方「Mining」文档" }
+  ],
+  miner: [
+    { t: "注册燃烧", d: "注册 hotkey 要付浮动价格 τ，p=0 时全额燃烧；价格随注册需求浮动。", s: "来源：官方「Registration burn」" },
+    { t: "hotkey / coldkey", d: "coldkey 管钱，hotkey 干活；矿工与验证者都是注册在子网上的 hotkey。", s: "来源：官方文档" },
+    { t: "axon", d: "矿工要告诉验证者服务地址（axon），验证者才能发题。没有可达服务就无法被评分。", s: "来源：官方与开发者文档" },
+    { t: "淘汰", d: "链不区分矿工与验证者，谁赚得最少谁先出局。免疫期内要尽快产出被认可的结果。", s: "来源：官方「Mining」文档" }
+  ],
+  validator: [
+    { t: "validator permit", d: "质押足够的验证者才拿到许可证，才能把权重提交上链。", s: "来源：learnbittensor 验证者文档" },
+    { t: "set_weights", d: "每个 tempo 把对矿工的评分作为权重提交；Yuma 把评分矩阵变成排放分配。", s: "来源：官方排放文档" },
+    { t: "质押加权", d: "质押越多的验证者，打分对最终排名的权重越大。", s: "来源：taostats 文档" },
+    { t: "Yuma", d: "验证者收益取决于与共识的一致程度，而不是「自认为判断正确」。这就是为什么需要人类抽检校准。", s: "来源：官方排放文档 + 合理推断" }
+  ],
+  emission: [
+    { t: "tempo", d: "子网按 tempo 循环：验证者提交权重、链上结算排放。", s: "来源：官方「Emissions」" },
+    { t: "per-tempo split", d: "每个 tempo 的分配拆成 burn / recycle / owner / validator / miner 五份。", s: "来源：官方「Emissions」" },
+    { t: "alpha / AMM", d: "dTAO 后每个子网有自己的 alpha 代币，与 TAO 组成 AMM 池。", s: "来源：dTAO 公开材料" },
+    { t: "V440", d: "2026 年 7 月升级后注册成本趋近交易费——入口更便宜，但点位只是起点，不是收入流。", s: "来源：官方 V440 release" }
+  ]
+};
+const state = { notes: 0, seen: new Set(), typing: false, timer: null, full: "", lines: [], after: null, role: null };
+const $ = function(id){ return document.getElementById(id); };
+
+/* 宽幅拖动 */
+let panX = 0, targetX = 0, dragging = false, sx = 0, so = 0, driftT = 0, driftOn = true;
+function setScene(key, act){
+  const img = $("bgimg");
+  img.src = SCENES[key].img;
+  img.classList.add("kb");
+  panX = 0; targetX = 0; driftT = 0;
+  $("actChip").textContent = act;
+}
+function applyPan(){
+  const px = panX * innerWidth;
+  const t = "translate(calc(-50% + " + px.toFixed(1) + "px), -50%)";
+  $("bgimg").style.transform = t;
+}
+function loop(){
+  if (!dragging && driftOn) { driftT += 0.006; targetX = Math.sin(driftT) * 0.035; }
+  panX += (targetX - panX) * 0.08;
+  applyPan();
+  requestAnimationFrame(loop);
+}
+function down(x){ dragging = true; sx = x; so = targetX; $("view").classList.add("dragging"); }
+function move(x){ if (!dragging) return; targetX = Math.max(-0.13, Math.min(0.13, so + (x - sx) / innerWidth * 0.55)); }
+function up(){ dragging = false; $("view").classList.remove("dragging"); }
+window.addEventListener("pointerdown", function(e){ if (e.target.closest("#panel,#hud,#ending,#start")) return; down(e.clientX); });
+window.addEventListener("pointermove", function(e){ move(e.clientX); });
+window.addEventListener("pointerup", up);
+window.addEventListener("touchstart", function(e){ if (e.touches.length === 1) down(e.touches[0].clientX); }, { passive:true });
+window.addEventListener("touchmove", function(e){ if (e.touches.length === 1) move(e.touches[0].clientX); }, { passive:true });
+window.addEventListener("touchend", up);
+requestAnimationFrame(loop);
+
+/* 见闻与提示 */
+function hud(){ $("noteChip").textContent = "见闻 " + state.notes; }
+function toast(html){ const el=$("toast"); el.innerHTML=html; el.classList.add("on"); setTimeout(function(){ el.classList.remove("on"); }, 3200); }
+function discover(key){
+  if (state.seen.has(key)) return;
+  state.seen.add(key); state.notes += 1; hud();
+  const list = CARDS[key] || [];
+  const pick = list[(state.notes - 1) % Math.max(1, list.length)];
+  if (pick) toast("<b>见闻 +1：</b>" + pick.t + "<br><span style='opacity:.85'>" + pick.d + "</span><br><span style='opacity:.6;font-size:12px'>" + pick.s + "</span>");
+}
+
+/* 旁白 */
+function play(lines, after){
+  state.lines = lines.slice(); state.after = after; 
+  $("choices").classList.remove("on"); $("tip").style.display="block";
+  nextLine();
+}
+function nextLine(){
+  if (!state.lines.length) { if (typeof state.after === "function") state.after(); return; }
+  const l = state.lines.shift();
+  $("who").textContent = l.w || "旁白";
+  type(l.t);
+}
+function type(t){
+  state.full = t; const el = $("text"); el.textContent = ""; state.typing = true;
+  let i = 0; clearInterval(state.timer);
+  state.timer = setInterval(function(){
+    if (i >= t.length) { clearInterval(state.timer); state.typing = false; return; }
+    el.textContent += t.charAt(i++);
+  }, 26);
+}
+function advance(){
+  if (state.typing) { clearInterval(state.timer); $("text").textContent = state.full; state.typing = false; return; }
+  nextLine();
+}
+function choices(list){
+  const box = $("choices");
+  box.innerHTML = list.map(function(c, i){ return "<button class='choice' data-i='" + i + "'>" + c.t + "<small>" + (c.s || "") + "</small></button>"; }).join("");
+  box.classList.add("on"); $("tip").style.display = "none";
+  box.querySelectorAll(".choice").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      box.classList.remove("on");
+      list[Number(btn.dataset.i)].run();
+    });
+  });
+}
+document.addEventListener("click", function(e){
+  if (e.target.closest("#panel") || e.target.closest("#ending") || e.target.closest("#hud") || e.target.closest("#start")) return;
+  advance();
+});
+
+/* 剧情 */
+const SCRIPT = [];
+function act1(){
+  setScene("core", "第一幕 · 主链大厅");
+  play([
+    { t: "你站在 Bittensor 的主链大厅。这里不生产 AI 结果，只做三件事：登记参与者、接收权重、发行代币。" },
+    { t: "要弄清挖矿，先分清主链与子网——主链是账本，子网才是干活的市场。" },
+    { t: "点亮大厅里的三处线索，看看谁在管规则。", w: "任务" }
+  ], function(){ discover("core"); act2(); });
+}
+function act2(){
+  setScene("subnet", "第二幕 · 子网集群");
+  play([
+    { t: "走进子网集群，每个舱体是一张 netuid。全网络有 128 个活跃子网（2026 年 3 月，官方数据）。" },
+    { t: "每个子网自己定义矿工交什么、验证者怎么打分、奖励怎么分——链不规定任务，任务写在子网代码里。" },
+    { t: "这是它和「跑显卡挖矿」最大的区别。", w: "提示" },
+    { t: "接下来，选一条路走：", w: "选择" }
+  ], function(){
+    discover("subnet");
+    choices([
+      { t: "做矿工：注册、接活、别被淘汰", s: "看注册成本与淘汰机制", run: function(){ state.role = "miner"; act3miner(); } },
+      { t: "做验证者：质押、打分、与共识一致", s: "看权重、Yuma 与质押加权", run: function(){ state.role = "validator"; act3validator(); } }
+    ]);
+  });
+}
+function afterRole(){
+  setScene("emission", "第四幕 · 排放舱");
+  play([
+    { t: "最后你来到排放舱。每个 tempo，子网把累积的 alpha 拆成 burn、recycle、owner、validator、miner 五份。" },
+    { t: "V440 之后注册子网的成本降向交易费——入口更便宜，但点位只是起点，不是收入流。" },
+    { t: "真正的下一步不是背名词：选一个子网，读它的机制代码，跑一遍 btcli。", w: "下一步" }
+  ], function(){ discover("emission"); ending(); });
+}
+function act3miner(){
+  setScene("miner", "第三幕 · 矿工线");
+  play([
+    { t: "你选择做矿工。注册要付浮动的燃烧费（registration burn），hotkey 是你的工牌，axon 是验证者找你的门牌。" },
+    { t: "产出不好就会被淘汰——链不区分矿工和验证者，赚得最少的人先出局。" }
+  ], function(){ discover("miner"); afterRole(); });
+}
+function act3validator(){
+  setScene("validator", "第三幕 · 验证者线");
+  play([
+    { t: "你选择做验证者。质押够多才拿到 validator permit，每个 tempo 要把对矿工的打分提交上链。" },
+    { t: "Yuma 会把评分按质押加权汇总——你的收益取决于你和共识的一致程度，而不是「你觉得自己判断对了」。" }
+  ], function(){ discover("validator"); afterRole(); });
+}
+function ending(){
+  $("ending").classList.add("on");
+  $("endTitle").textContent = "你走完了子网的一圈";
+  $("endText").textContent = "主链是账本，子网是市场，矿工和验证者靠权重与排放分钱。理解只是开始，真正的门槛是第一次注册。";
+  $("endStats").innerHTML = "<div>见闻<b>" + state.notes + "</b></div><div>角色<b>" + (state.role === "miner" ? "矿工" : state.role === "validator" ? "验证者" : "未选") + "</b></div><div>场景<b>4</b></div>";
+  $("endSrc").textContent = "概念来源：Bittensor 官方文档（network / emissions / mining / burn / V440）；场景为概念插画，非实拍。";
+}
+$("startBtn").addEventListener("click", function(){
+  $("start").style.display = "none";
+  act1();
+});
+$("again").addEventListener("click", function(){
+  state.notes = 0; state.seen = new Set(); state.role = null; hud();
+  $("ending").classList.remove("on");
+  act1();
+});
+</script>
+</body>
+</html>

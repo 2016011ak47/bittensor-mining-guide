@@ -359,7 +359,7 @@ gl_FragColor = texture2D(u_image0, vec2((coord.x + u_h) / (u_h * 2.0), (-coord.y
         <nav class="global-controls" aria-label="全局控制">
           <button type="button" data-action="return-map" aria-label="返回概念地图"><i data-lucide="map-pinned" aria-hidden="true"></i><span>地图</span></button>
           <button type="button" data-action="open-archive" aria-label="打开概念档案"><i data-lucide="archive" aria-hidden="true"></i><span>档案</span></button>
-          <button type="button" data-action="toggle-bgm" aria-label="关闭背景音乐" aria-pressed="true"><i data-lucide="music-2" aria-hidden="true"></i><span>音乐</span></button>
+          <a class="chip-link" href="./immersive.html" style="text-decoration:none"><i data-lucide="clapperboard" aria-hidden="true"></i><span>沉浸版</span></a><button type="button" data-action="toggle-bgm" aria-label="关闭背景音乐" aria-pressed="true"><i data-lucide="music-2" aria-hidden="true"></i><span>音乐</span></button>
           <button type="button" data-action="toggle-narration" aria-label="关闭旁白" aria-pressed="true"><i data-lucide="speech" aria-hidden="true"></i><span>旁白</span></button>
           <button type="button" data-action="toggle-mute" aria-label="静音" aria-pressed="false"><i data-lucide="volume-2" aria-hidden="true"></i><span>静音</span></button>
           <button type="button" data-action="toggle-subtitles" aria-label="隐藏字幕" aria-pressed="true"><i data-lucide="captions" aria-hidden="true"></i><span>字幕</span></button>
@@ -434,3 +434,4 @@ gl_FragColor = texture2D(u_image0, vec2((coord.x + u_h) / (u_h * 2.0), (-coord.y
     </div>
   </body>
 </html>
+
